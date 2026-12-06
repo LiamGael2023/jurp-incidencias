@@ -1659,12 +1659,23 @@ export function CapasInventario({ inv, racimo = null, limites = null, etiquetas 
               {rotular && (etiquetas !== 'nombre' || p.nombre) && (
                 <Tooltip permanent direction="right" offset={[12, 0]}
                   className={`inv-eti${etiquetas ? ' inv-eti-lamina' : ''}`} opacity={1}>
-                  {/* El texto va en su propio span para poder devolverle el
-                      giro cuando la lámina está orientada: si gira con el
-                      mapa, el rótulo sale tumbado y no se lee. */}
-                  {etiquetas === 'nombre'
-                    ? <span className="inv-eti-txt">{p.nombre}</span>
-                    : (p.nombre || p.codigo || `${capa.label} #${p.fid}`)}
+                  {/* El texto va SIEMPRE en su propio span, para poder
+                      devolverle el giro cuando la lámina está orientada: si
+                      gira con el mapa, el rótulo sale tumbado y no se lee.
+
+                      Antes esta envoltura solo se ponía con `etiquetas ===
+                      'nombre'`, que es el modo de cerca —1:25.000 o menos—.
+                      A 1:50.000 y 1:100.000, que es como se saca la lámina
+                      general, el texto caía en la otra rama y no había nada
+                      que contragirar: los rótulos salían tumbados justo en
+                      las escalas en las que más se usa. El span no estorba
+                      fuera de la lámina, porque el contragiro está acotado
+                      a `.lam`. */}
+                  <span className="inv-eti-txt">
+                    {etiquetas === 'nombre'
+                      ? p.nombre
+                      : (p.nombre || p.codigo || `${capa.label} #${p.fid}`)}
+                  </span>
                 </Tooltip>
               )}
               <Popup>

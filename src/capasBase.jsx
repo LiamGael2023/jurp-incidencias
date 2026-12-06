@@ -60,6 +60,29 @@ export const CAPAS_BASE = {
     maxNativeZoom: 20,
     exportable: false,
   },
+  /* LA MISMA IMAGEN DE GOOGLE, SIN SUS NOMBRES.
+   *
+   * `lyrs=y` es el híbrido: la foto con los topónimos ya dibujados
+   * ENCIMA, en los propios píxeles. Al girar la lámina giran con ella y
+   * quedan del revés, y no hay nada que hacer: para el navegador ahí no
+   * hay texto, hay una foto.
+   *
+   * `lyrs=s` es la foto a secas. Mismo satélite y mismo detalle, sin
+   * cerros ni fundos escritos. Para una lámina es casi siempre lo que se
+   * quiere: los nombres que importan los pone el inventario, y los de
+   * Google solo compiten con ellos.
+   *
+   * Sigue sin exportar al PDF, como todo lo de Google: eso no lo arregla
+   * quitar las etiquetas. Para exportar, ESRI. */
+  satelite_limpio: {
+    etiqueta: 'Google Satélite · sin nombres',
+    grupo: 'Satélite',
+    url: 'https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
+    credito: 'Imágenes © Google',
+    maxZoom: 22,
+    maxNativeZoom: 20,
+    exportable: false,
+  },
   esri: {
     etiqueta: 'ESRI World Imagery',
     grupo: 'Satélite',
