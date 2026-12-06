@@ -1549,7 +1549,25 @@ export function CapasInventario({ inv, racimo = null, limites = null, etiquetas 
                   // Lo lee `ajustarRotulo`: un lote solo se rotula si cabe,
                   // también en la lámina. Un sector se rotula siempre.
                   layer._soloSiCabe = !porSector;
-                  layer.bindTooltip(nombre, {
+                  /* EL TEXTO VA ENVUELTO PARA QUE NO GIRE CON LA LAMINA.
+                   *
+                   * Al girar la lámina se rota el contenedor entero del mapa,
+                   * y con él los rótulos: a 90° quedan de lado y a 180° del
+                   * revés. Un plano se orienta como haga falta, pero su
+                   * texto se lee siempre en horizontal.
+                   *
+                   * La lámina ya resuelve esto contragirando `.inv-eti-txt`
+                   * con la variable `--anti-giro`. Los rótulos de puntos lo
+                   * usaban desde el principio; estos no, porque se atan con
+                   * texto pelado y no había nada a lo que aplicárselo.
+                   *
+                   * El nombre viene de un shapefile, así que se escapa: un
+                   * `<` en el nombre de un lote no debe acabar siendo
+                   * etiqueta HTML. */
+                  const txt = String(nombre).replace(/[&<>"]/g, (c) => (
+                    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]
+                  ));
+                  layer.bindTooltip(`<span class="inv-eti-txt">${txt}</span>`, {
                     permanent: true, direction: 'center',
                     className: porSector ? 'inv-eti-sector' : 'inv-eti-area',
                     opacity: 1,
