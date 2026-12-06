@@ -549,6 +549,27 @@
 .lam .lam-sector { transform: translate(-50%, -50%) rotate(var(--anti-giro)); }
 .lam .inv-eti-txt { display: inline-block; transform: rotate(var(--anti-giro)); }
 
+/* EL GLOBO DE INFORMACIÓN TAMBIÉN SE ENDEREZA.
+ *
+ * Un rótulo tumbado se adivina; un globo con ocho campos en vertical no
+ * se lee. Y es la única parte de la lámina con la que se interactúa: se
+ * abre a propósito, para leerla.
+ *
+ * Gira sobre `bottom center`, que es por donde el globo se engancha al
+ * punto pulsado: así el recuadro se endereza sin despegarse de lo que
+ * describe.
+ *
+ * Y con la lámina girada se esconde el pico. Apunta hacia el «abajo» del
+ * mapa, no del papel, de modo que con el globo ya derecho señalaría en
+ * diagonal a ninguna parte. Un recuadro sin rabito junto al punto se
+ * entiende; uno con el rabito torcido, no. */
+.lam .leaflet-popup-content-wrapper {
+  --anti-giro: calc(-1 * var(--giro, 0deg));
+  transform: rotate(var(--anti-giro));
+  transform-origin: bottom center;
+}
+.lam .lam-mapa-giro.girada .leaflet-popup-tip-container { display: none; }
+
 /* La rosa de los vientos gira sola: señala dónde quedó el norte. */
 .lam-norte { transform-origin: center center; }
 
