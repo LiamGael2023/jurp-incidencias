@@ -35,3 +35,6 @@ __pycache__/
 .env
 .env.local
 .env.*.local
+
+# replica de pruebas del SGD (se monta con pruebas/suplantacion_replica.py)
+pruebas/.replica/
