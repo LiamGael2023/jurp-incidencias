@@ -148,7 +148,7 @@ export default function Usuarios() {
               <td>{u.username}</td>
               <td className="text-end">
                 <button className="btn btn-sm btn-outline-secondary" onClick={() => editar(u)}>Editar</button>
-                <button className="btn btn-sm btn-outline-warning" onClick={() => resetClave(u)}>Contraseña</button>
+                <button className="btn btn-sm btn-icon me-1 btn-outline-warning" onClick={() => resetClave(u)}>Contraseña</button>
                 <button className="btn btn-sm btn-outline-danger" onClick={() => alternar(u)}>Desactivar</button>
               </td>
             </tr>

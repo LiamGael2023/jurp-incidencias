@@ -512,6 +512,9 @@ def mirar_usuarios(texto):
     # Mismo tamano que sus vecinos -para eso se copia la clase- pero otro
     # color: un boton que entra a la cuenta de otro no debe parecerse al de
     # al lado, que solo cambia una contrasena.
+    # `btn-icon` es para botones cuadrados de solo icono: el nuestro lleva
+    # texto, y dentro de esa clase saldria apretado.
+    clase = re.sub(r'\s*\bbtn-(icon|square)\b', '', clase).strip()
     colores = r'btn-(primary|secondary|success|danger|warning|info|dark|light)\b'
     if 'btn-outline-' in clase:
         clase = re.sub(r'btn-outline-[\w-]+', 'btn-outline-primary', clase)
