@@ -1,0 +1,240 @@
+/* Asistencia del área.
+ *
+ * Tema claro y paleta de las pantallas de gestión —Proyectos, Equipos,
+ * costeo—. No se inventa ningún color para que no parezca una pantalla
+ * pegada de otro sistema, que es justo lo que es por dentro. */
+
+.asi {
+  padding: 18px 22px 28px;
+  background: #f1f5f9;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+/* EL HUECO DEL RAIL SOLO CUANDO HAY RAIL. Igual que en Equipos: el rail es
+ * un overlay fijo, así que dentro de él hay que reservarle el ancho o la
+ * pantalla se dibuja debajo. Atado al contenedor, no al componente, para
+ * que la misma pantalla sirva en los dos armazones. */
+.maq-main > .asi {
+  padding-left: calc(var(--rail-w, 286px) + 22px);
+}
+
+/* ---------------------------------------------------------------- cabecera */
+
+.asi-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.asi-titulo { display: flex; align-items: center; gap: 11px; }
+.asi-titulo > svg { font-size: 26px; color: #1d4ed8; }
+.asi-titulo h1 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  color: #0f172a;
+}
+.asi-empresa { font-size: 12.5px; color: #64748b; }
+
+.asi-controles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.asi-controles input[type='date'],
+.asi-controles select {
+  height: 34px;
+  padding: 0 9px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  font-size: 13px;
+  color: #0f172a;
+}
+
+.asi-boton,
+.asi-boton-sec {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+.asi-boton { background: #1d4ed8; color: #fff; border: 0; }
+.asi-boton:disabled { opacity: .55; cursor: default; }
+.asi-boton-sec { background: #fff; border-color: #cbd5e1; color: #334155; }
+.asi-boton-sec:hover { border-color: #94a3b8; }
+.asi-desconectar { padding: 0 10px; color: #b91c1c; }
+
+.girando { animation: asi-giro 1s linear infinite; }
+@keyframes asi-giro { to { transform: rotate(360deg); } }
+
+/* ----------------------------------------------------------------- resumen */
+
+.asi-resumen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.asi-dato {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #94a3b8;
+  border-radius: 9px;
+  padding: 11px 14px;
+}
+.asi-dato b { display: block; font-size: 24px; line-height: 1.1; color: #0f172a; }
+.asi-dato span { font-size: 12px; color: #64748b; }
+.asi-dato.asi-ok    { border-left-color: #16a34a; }
+.asi-dato.asi-tarde { border-left-color: #d97706; }
+.asi-dato.asi-falta { border-left-color: #dc2626; }
+.asi-dato.asi-libre { border-left-color: #cbd5e1; }
+
+/* ------------------------------------------------------------------ tabla */
+
+.asi-tabla-caja {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: auto;
+}
+.asi-tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
+.asi-tabla th {
+  text-align: left;
+  padding: 10px 14px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  color: #64748b;
+  white-space: nowrap;
+}
+.asi-tabla td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #0f172a;
+  vertical-align: top;
+}
+.asi-tabla tr:last-child td { border-bottom: 0; }
+.asi-fila-libre { background: #fafafa; }
+.asi-fila-libre b { font-weight: 600; color: #475569; }
+
+.asi-sub { font-size: 12px; color: #64748b; margin-top: 2px; }
+.asi-tarde-txt { color: #b45309; font-weight: 600; }
+.asi-fuera { color: #b91c1c; font-weight: 600; }
+
+.asi-turno {
+  display: inline-block;
+  min-width: 26px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.asi-exento {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #ede9fe;
+  color: #6d28d9;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.asi-estado {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.asi-estado.asi-ok    { background: #dcfce7; color: #15803d; }
+.asi-estado.asi-curso { background: #dbeafe; color: #1d4ed8; }
+.asi-estado.asi-tarde { background: #fef3c7; color: #b45309; }
+.asi-estado.asi-falta { background: #fee2e2; color: #b91c1c; }
+.asi-estado.asi-libre { background: #f1f5f9; color: #64748b; }
+
+.asi-vacio {
+  padding: 28px 14px;
+  text-align: center;
+  color: #64748b;
+}
+
+/* ------------------------------------------------------------- conectarse */
+
+.asi-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 13px;
+  font-weight: 600;
+}
+.asi-ancho { margin-bottom: 14px; }
+
+.asi-conectar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+  background: #f1f5f9;
+  box-sizing: border-box;
+}
+.maq-main > .asi-conectar { padding-left: calc(var(--rail-w, 286px) + 24px); }
+
+.asi-tarjeta {
+  width: 100%;
+  max-width: 380px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 26px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, .07);
+}
+.asi-icono-grande { font-size: 34px; color: #1d4ed8; }
+.asi-tarjeta h2 { margin: 0; font-size: 19px; color: #0f172a; }
+.asi-tarjeta p { margin: 0; font-size: 12.5px; line-height: 1.5; color: #64748b; }
+.asi-tarjeta label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #334155;
+}
+.asi-tarjeta input {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font-size: 14px;
+}
+.asi-tarjeta input:focus { outline: 2px solid #bfdbfe; border-color: #1d4ed8; }
+.asi-tarjeta .asi-boton { justify-content: center; height: 38px; margin-top: 4px; }
+
+@media (max-width: 760px) {
+  .maq-main > .asi,
+  .maq-main > .asi-conectar { padding-left: 14px; }
+  .asi { padding-left: 14px; padding-right: 14px; }
+}

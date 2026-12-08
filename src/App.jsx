@@ -26,9 +26,11 @@ import ReportesInventario from './ReportesInventario';
 import CampaniasInventario from './CampaniasInventario';
 import MantenedorAltas from './MantenedorAltas';
 import MapaTematico from './MapaTematico';
-import { FaUserCircle, FaSignOutAlt, FaBars, FaMapMarkedAlt, FaListUl, FaChartPie, FaShieldAlt, FaFilePdf, FaTruck, FaClipboardList, FaClipboardCheck, FaDraftingCompass, FaChartLine, FaHardHat, FaFolderOpen, FaCalendarAlt, FaMobileAlt, FaUserTag, FaWater, FaFlask, FaFileContract, FaGasPump, FaRoute, FaPlusCircle } from 'react-icons/fa';
+import { FaUserCircle, FaSignOutAlt, FaBars, FaMapMarkedAlt, FaListUl, FaChartPie, FaShieldAlt, FaFilePdf, FaTruck, FaClipboardList, FaClipboardCheck, FaDraftingCompass, FaChartLine, FaHardHat, FaFolderOpen, FaCalendarAlt, FaMobileAlt, FaUserTag, FaWater, FaFlask, FaFileContract, FaGasPump, FaRoute, FaPlusCircle, FaUserClock } from 'react-icons/fa';
 import logo from './assets/logo1.png';
 import EquiposEnlazados from './EquiposEnlazados';
+import AsistenciaArea from './AsistenciaArea';
+import { olvidarAsistencia } from './asistencia';
 import Monitoreos from './Monitoreos';
 import Hydrometrix from './Hydrometrix';
 
@@ -94,6 +96,9 @@ const MENU = [
   // Va al final de PLUVIRA porque no es una pantalla de trabajo diario: se
   // entra cuando alguien cambio de celular o se le perdio, no todos los dias.
   { clave: 'equipos',      titulo: 'Usuarios y equipos', icono: <FaMobileAlt />,  apps: ['pluvira'], soloAdmin: true },
+  // Junto a Usuarios y equipos porque las dos son gestion de personas. Mira
+  // al sistema de asistencia, que es otro: aqui solo se consulta el area.
+  { clave: 'asistencia',   titulo: 'Asistencia',     icono: <FaUserClock />,  apps: ['pluvira'], soloAdmin: true },
   // Inventario: rótulo de sección y sus dos vistas, al final del menú.
   { clave: 'sec-inventario', seccion: true, modulo: 'inventario', apps: ['pluvira'] },
   { clave: 'inv-mapa',     titulo: 'Monitoreo GIS', icono: <FaMapMarkedAlt />,   apps: ['pluvira'] },
@@ -282,6 +287,8 @@ function App() {
     localStorage.removeItem('authOrigen');
     // Los permisos de quien se va no son los del que entre después.
     olvidarPermisos();
+    // Es otra credencial, de otro sistema: no sobrevive a quien la conectó.
+    olvidarAsistencia();
     setToken(null);
     setNombreUsuario('');
     setMenuPerfilAbierto(false);
@@ -424,6 +431,15 @@ function App() {
       <div className="maq">
         <RailGIS {...propsRail} />
         <div className="maq-main"><EquiposEnlazados /></div>
+      </div>
+    );
+  }
+
+  if (vistaActual === 'asistencia') {
+    return (
+      <div className="maq">
+        <RailGIS {...propsRail} />
+        <div className="maq-main"><AsistenciaArea /></div>
       </div>
     );
   }
