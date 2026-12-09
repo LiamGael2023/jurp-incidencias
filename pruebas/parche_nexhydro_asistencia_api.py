@@ -201,19 +201,21 @@ def main():
         return 1
     else:
         nuevo = s.replace(RUTA_ANCLA, RUTA_NUEVA, 1)
-        # El import, detras del ultimo que ya haya en la cabecera.
+        # El import va JUSTO ANTES de `urlpatterns`, no «detras del ultimo
+        # import»: el ultimo puede ser uno de varias lineas entre parentesis
+        # y la linea nueva caeria dentro, rompiendo el fichero. Ya paso.
         lineas = nuevo.split('\n')
-        ultimo = None
+        donde = None
         for i, l in enumerate(lineas):
-            if l.startswith('from ') or l.startswith('import '):
-                ultimo = i
-            elif l.startswith('urlpatterns'):
+            if l.startswith('urlpatterns'):
+                donde = i
                 break
-        if ultimo is None:
-            print('NO SE TOCA NADA. api/urls.py no tiene imports de cabecera.',
-                  file=sys.stderr)
+        if donde is None:
+            print('NO SE TOCA NADA. api/urls.py no tiene `urlpatterns` en el '
+                  'margen izquierdo.', file=sys.stderr)
             return 1
-        lineas.insert(ultimo + 1, IMPORT_NUEVO)
+        lineas.insert(donde, IMPORT_NUEVO)
+        lineas.insert(donde + 1, '')
         plan.append(('editar', urls, '\n'.join(lineas)))
 
     a = leer(ajustes)
@@ -239,6 +241,21 @@ def main():
         print('')
         print('--dry-run: no se ha escrito nada.')
         return 0
+
+    # NO ESCRIBIR UN FICHERO QUE NO COMPILA. Un urls.py roto no tumba una
+    # pantalla: tumba la API entera, porque Django no puede ni cargar las
+    # rutas. Paso una vez; ya no.
+    for accion, ruta, contenido in plan:
+        if not ruta.endswith('.py'):
+            continue
+        try:
+            compile(contenido, ruta, 'exec')
+        except SyntaxError as e:
+            print('', file=sys.stderr)
+            print('NO SE TOCA NADA. El resultado para %s no seria Python '
+                  'valido: linea %s, %s' % (ruta, e.lineno, e.msg),
+                  file=sys.stderr)
+            return 1
 
     print('')
     for accion, ruta, contenido in plan:
