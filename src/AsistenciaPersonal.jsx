@@ -2,15 +2,17 @@
  * Personal de asistencia: quién está dado de alta y con qué horario.
  *
  * ──────────────────────────────────────────────────────────────────────
- * DAR DE ALTA A ALGUIEN ES CREARLE LA CUENTA
+ * AQUÍ NO SE REPARTEN CLAVES
  * ──────────────────────────────────────────────────────────────────────
  *
- * En asistencia el trabajador y el usuario son el mismo registro. Así que
- * esta pantalla no «registra una ficha»: crea una cuenta con la que esa
- * persona entra a marcar desde PLUVIRA. Por eso el alta termina en una
- * clave, y por eso la clave se enseña con tanto aparato: se ve una vez y
- * no hay forma de volver a verla. El servidor guarda el resumen cifrado,
- * no la clave.
+ * Dar de alta a alguien le crea su ficha de asistencia, y con eso ya puede
+ * marcar desde PLUVIRA: entra con la cuenta que ya usa para la web y la
+ * app, y NEXHYDRO le dice a asistencia de quién es la marca.
+ *
+ * El registro de asistencia tiene técnicamente una contraseña propia -es un
+ * usuario de Django- pero nadie la escribe nunca, así que no se enseña. El
+ * emparejamiento entre los dos sistemas es por nombre de usuario, y por eso
+ * el importador respeta el de NEXHYDRO en vez de inventarse otro.
  *
  * QUÉ NO HACE ESTA PANTALLA
  * No decide nada. Quién puede ser qué rol, qué horario es válido, qué
@@ -24,13 +26,13 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  FaUserPlus, FaSyncAlt, FaKey, FaPen, FaUserSlash, FaUserCheck,
-  FaExclamationTriangle, FaRegClock, FaSearch, FaFileImport, FaCopy,
+  FaUserPlus, FaSyncAlt, FaPen, FaUserSlash, FaUserCheck,
+  FaExclamationTriangle, FaRegClock, FaSearch, FaFileImport,
 } from 'react-icons/fa';
 import Swal from 'sweetalert2';
 import { pedir } from './sesion';
 import {
-  listarPersonas, crearPersona, editarPersona, desactivarPersona, claveNueva,
+  listarPersonas, crearPersona, editarPersona, desactivarPersona,
   listarHorarios, crearHorario, editarHorario, desactivarHorario,
 } from './asistenciaApi';
 import './AsistenciaPersonal.css';
@@ -46,38 +48,6 @@ const VACIA = {
 function mensaje(r, porDefecto) {
   if (r.motivo === 'sesion') return 'Tu sesión caducó. Vuelve a entrar.';
   return r.detalle || porDefecto;
-}
-
-/* Lo que va dentro del `html:` de Swal sale del servidor. Hoy el usuario lo
- * escribe quien administra, así que el riesgo es remoto; pero «remoto» no es
- * «ninguno», y escapar cuesta cuatro líneas. */
-const escapar = (s) => String(s).replace(/[&<>"']/g, (c) => (
-  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-/** La clave recién generada, enseñada una sola vez. */
-async function enseñarClave(usuario, clave) {
-  await Swal.fire({
-    icon: 'success',
-    title: 'Cuenta lista',
-    html: `
-      <p style="margin:0 0 14px;color:#475569;font-size:14px">
-        Apunta esta clave <b>ahora</b>. No se puede volver a ver: si se
-        pierde, hay que generar otra.
-      </p>
-      <div class="per-credencial">
-        <div><span>Usuario</span><code>${escapar(usuario)}</code></div>
-        <div><span>Clave</span><code>${escapar(clave)}</code></div>
-      </div>
-      <p style="margin:14px 0 0;color:#475569;font-size:13px">
-        Con esto entra a <b>PLUVIRA → Mi asistencia</b> la primera vez.
-        Después ya no se la vuelven a pedir en ese celular.
-      </p>`,
-    confirmButtonText: 'Ya la apunté',
-    confirmButtonColor: '#1d4ed8',
-    allowOutsideClick: false,
-    allowEscapeKey: false,
-    width: 480,
-  });
 }
 
 export default function AsistenciaPersonal() {
@@ -150,32 +120,7 @@ export default function AsistenciaPersonal() {
     }
     setError(null);
     setFicha(null);
-    // La clave solo viene en el alta, y solo esta vez.
-    if (!f.id && r.datos && r.datos.clave) {
-      await enseñarClave(r.datos.username, r.datos.clave);
-    }
     recargar();
-  }
-
-  async function regenerarClave(p) {
-    const ok = await Swal.fire({
-      icon: 'warning',
-      title: `Clave nueva para ${p.nombre}`,
-      text: 'La clave anterior deja de servir en cuanto confirmes. Si la '
-          + 'persona ya conectó su asistencia en PLUVIRA, tendrá que volver '
-          + 'a conectarla con la nueva.',
-      showCancelButton: true,
-      confirmButtonText: 'Generar',
-      cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#b45309',
-    });
-    if (!ok.isConfirmed) return;
-    const r = await claveNueva(p.id);
-    if (!r.ok) {
-      setError(mensaje(r, 'No se pudo generar la clave.'));
-      return;
-    }
-    await enseñarClave(r.datos.username, r.datos.clave);
   }
 
   async function cambiarEstado(p) {
@@ -208,7 +153,7 @@ export default function AsistenciaPersonal() {
           <FaUserPlus />
           <div>
             <h2>Personal de asistencia</h2>
-            <span>Dar de alta a alguien aquí le crea su cuenta para marcar</span>
+            <span>Darle de alta aquí le permite marcar con su cuenta de siempre</span>
           </div>
         </div>
         <div className="per-controles">
@@ -281,7 +226,6 @@ export default function AsistenciaPersonal() {
                     area: p.area ?? '', horario: p.horario ?? '',
                     fecha_ingreso: p.fecha_ingreso || '',
                   }); }}><FaPen /> Editar</button>
-                  <button onClick={() => regenerarClave(p)}><FaKey /> Clave</button>
                   <button
                     className={p.activo ? 'per-peligro' : ''}
                     onClick={() => cambiarEstado(p)}
@@ -387,9 +331,8 @@ function Ficha({ ficha, areas, horarios, roles, guardando, onCambio, onGuardar, 
         </div>
 
         <p className="per-nota">
-          {nuevo
-            ? 'Al guardar se genera su clave y se enseña una sola vez.'
-            : 'La clave no se toca desde aquí: para cambiarla, «Clave» en la lista.'}
+          Con la ficha creada ya puede marcar desde PLUVIRA con su cuenta de
+          siempre. No hay ninguna clave que darle.
         </p>
 
         <div className="per-pie">
@@ -581,9 +524,9 @@ function Horarios({ horarios, onCerrar, onError }) {
  * hubiera decidido. Se elige aquí, para toda la tanda, y por defecto es
  * «Trabajador».
  *
- * LAS CLAVES SE VEN UNA VEZ. Al terminar sale la lista de usuario y clave.
- * Si se cierra esa pantalla, no hay forma de recuperarlas: hay que generar
- * una nueva por persona. Por eso cerrar pide confirmación.
+ * NO HAY CLAVES QUE REPARTIR. Cada persona marca con la cuenta de NEXHYDRO
+ * que ya usa. La ficha de asistencia se crea con una contraseña propia que
+ * nadie escribe nunca, porque quien autentica es NEXHYDRO.
  */
 const API_USUARIOS = '/api/v1/mobile/users/list/';
 
@@ -595,7 +538,7 @@ function Importar({ yaEstan, areas, horarios, onCerrar, onError }) {
   const [rol, setRol] = useState('trabajador');
   const [trabajando, setTrabajando] = useState(false);
   const [avance, setAvance] = useState(0);
-  const [hechas, setHechas] = useState(null);   // [{username, clave}] al terminar
+  const [hechas, setHechas] = useState(null);   // [{nombre, username}] al terminar
   const [fallos, setFallos] = useState([]);
 
   // Quién está ya en asistencia, por nombre de usuario. Es lo único que
@@ -649,7 +592,7 @@ function Importar({ yaEstan, areas, horarios, onCerrar, onError }) {
     if (!lista.length) return;
     setTrabajando(true);
     setAvance(0);
-    const nuevas = [];
+    const traidas = [];
     const malas = [];
     // De una en una, no en paralelo: son altas, y si algo falla a la mitad
     // quiero saber exactamente cuáles entraron y cuáles no.
@@ -663,8 +606,8 @@ function Importar({ yaEstan, areas, horarios, onCerrar, onError }) {
         area: area === '' ? null : Number(area),
         horario: horario === '' ? null : Number(horario),
       });
-      if (r.ok && r.datos && r.datos.clave) {
-        nuevas.push({ nombre: f.nombre, username: r.datos.username, clave: r.datos.clave });
+      if (r.ok && r.datos && r.datos.username) {
+        traidas.push({ nombre: f.nombre, username: r.datos.username });
       } else {
         malas.push({ nombre: f.nombre, motivo: mensaje(r, 'no se pudo crear') });
       }
@@ -672,31 +615,10 @@ function Importar({ yaEstan, areas, horarios, onCerrar, onError }) {
     }
     setTrabajando(false);
     setFallos(malas);
-    setHechas(nuevas);
+    setHechas(traidas);
   }
 
-  function copiarTodo() {
-    const texto = hechas.map((c) => `${c.nombre}\t${c.username}\t${c.clave}`).join('\n');
-    navigator.clipboard.writeText(texto).then(
-      () => Swal.fire({ icon: 'success', title: 'Copiado', timer: 1200,
-                        showConfirmButton: false }),
-      () => onError('El navegador no dejó copiar. Apúntalas a mano.'));
-  }
-
-  async function cerrar() {
-    if (hechas && hechas.length) {
-      const ok = await Swal.fire({
-        icon: 'warning',
-        title: '¿Ya apuntaste las claves?',
-        text: 'Al cerrar esta ventana desaparecen. Para recuperarlas habría '
-            + 'que generar una nueva por persona.',
-        showCancelButton: true,
-        confirmButtonText: 'Sí, cerrar',
-        cancelButtonText: 'Todavía no',
-        confirmButtonColor: '#b45309',
-      });
-      if (!ok.isConfirmed) return;
-    }
+  function cerrar() {
     onCerrar(Boolean(hechas && hechas.length));
   }
 
@@ -711,19 +633,19 @@ function Importar({ yaEstan, areas, horarios, onCerrar, onError }) {
             {hechas.length > 0 && (
               <>
                 <p className="per-nota per-nota-alta">
-                  <b>Apunta esto ahora.</b> Estas claves se ven una sola vez.
-                  Cada persona las usa en <b>PLUVIRA → Mi asistencia</b> la
-                  primera vez, y no se las vuelve a pedir en ese celular.
+                  <b>{hechas.length} {hechas.length === 1 ? 'persona traída' : 'personas traídas'}.</b>{' '}
+                  Ya pueden marcar desde <b>PLUVIRA → Mi asistencia</b> con su
+                  cuenta de siempre. No hay ninguna clave que darles.
+                  Lo que falta es ponerles área, horario y zona.
                 </p>
                 <div className="per-claves">
                   <table>
-                    <thead><tr><th>Persona</th><th>Usuario</th><th>Clave</th></tr></thead>
+                    <thead><tr><th>Persona</th><th>Usuario</th></tr></thead>
                     <tbody>
                       {hechas.map((c) => (
                         <tr key={c.username}>
                           <td>{c.nombre}</td>
                           <td><code>{c.username}</code></td>
-                          <td><code className="per-clave">{c.clave}</code></td>
                         </tr>
                       ))}
                     </tbody>
@@ -743,11 +665,6 @@ function Importar({ yaEstan, areas, horarios, onCerrar, onError }) {
               </div>
             )}
             <div className="per-pie">
-              {hechas.length > 0 && (
-                <button className="asi-boton-sec" onClick={copiarTodo}>
-                  <FaCopy /> Copiar todo
-                </button>
-              )}
               <button className="asi-boton" onClick={cerrar}>Cerrar</button>
             </div>
           </>
@@ -757,10 +674,11 @@ function Importar({ yaEstan, areas, horarios, onCerrar, onError }) {
         {!hechas && (
           <>
             <p className="per-nota per-nota-alta">
-              Se crea una cuenta de asistencia por persona. No quedan enlazadas
-              con la de NEXHYDRO: son dos registros en dos sistemas. El rol
-              tampoco se hereda — «Gerencia» allí y «admin» aquí no significan
-              lo mismo.
+              Se crea la ficha de asistencia de cada persona, con el mismo
+              nombre de usuario que tiene en NEXHYDRO — que es justo lo que
+              empareja los dos sistemas. No hay claves que repartir: marcan
+              con la cuenta que ya usan. El rol no se hereda: «Gerencia» allí
+              y «admin» aquí no significan lo mismo.
             </p>
 
             <div className="per-rejilla">
