@@ -563,6 +563,15 @@ function Importar({ ocupados, yaEstan, areas, horarios, onCerrar, onError }) {
     ...yaEstan.map((p) => String(p.username).toLowerCase()),
   ]), [ocupados, yaEstan]);
 
+  /* Quién está pero desactivado. «Ya está en asistencia» tapaba dos
+   * situaciones distintas, y la segunda deja a la persona sin salida: no se
+   * puede traer -ya existe- y no se ve en la lista -que filtra por activos-.
+   * Decirlo cambia lo que hay que hacer: no importar, sino reactivar. */
+  const apagados = useMemo(
+    () => new Set(yaEstan.filter((p) => p.activo === false)
+                         .map((p) => String(p.username).toLowerCase())),
+    [yaEstan]);
+
   useEffect(() => {
     let vivo = true;
     (async () => {
@@ -582,14 +591,15 @@ function Importar({ ocupados, yaEstan, areas, horarios, onCerrar, onError }) {
     const user = String(u.username || '').toLowerCase();
     const nombre = `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.username;
     let motivo = null;
-    if (existentes.has(user)) motivo = 'ya está en asistencia';
+    if (apagados.has(user)) motivo = 'está, pero desactivado';
+    else if (existentes.has(user)) motivo = 'ya está en asistencia';
     else if (!u.is_active) motivo = 'inactivo en NEXHYDRO';
     // Las cuentas de servicio no son personas y no marcan. Se enseñan para
     // que se vea que no se las está escondiendo, pero no se pueden elegir.
     else if (user.startsWith('svc')) motivo = 'cuenta de servicio';
     return { ...u, nombre, user, motivo };
   }).sort((a, b) => (a.motivo ? 1 : 0) - (b.motivo ? 1 : 0)
-                 || a.nombre.localeCompare(b.nombre)), [gente, existentes]);
+                 || a.nombre.localeCompare(b.nombre)), [gente, existentes, apagados]);
 
   // El filtro es local: el padrón viene entero y así no hay espera entre
   // tecla y tecla. Con 96 personas, sin esto la lista no se puede usar.
@@ -742,6 +752,15 @@ function Importar({ ocupados, yaEstan, areas, horarios, onCerrar, onError }) {
 
             {gente !== null && (
               <>
+                {apagados.size > 0 && (
+                  <p className="per-nota per-nota-aviso">
+                    Hay {apagados.size} {apagados.size === 1 ? 'persona' : 'personas'} que
+                    ya {apagados.size === 1 ? 'está' : 'están'} en asistencia pero
+                    desactivada{apagados.size === 1 ? '' : 's'}. No se pueden traer otra vez:
+                    quita «Solo activos» en la lista y usa <b>Reactivar</b>.
+                  </p>
+                )}
+
                 <label className="per-buscador per-buscador-ancho">
                   <FaSearch />
                   <input
