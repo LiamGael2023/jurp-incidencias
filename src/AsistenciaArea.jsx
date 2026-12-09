@@ -150,7 +150,7 @@ export default function AsistenciaArea() {
                   <td>
                     <b>{t.nombre}</b>
                     <div className="asi-sub">
-                      {t.cargo || '—'}{t.area ? ` · ${t.area}` : ''}
+                      {[t.cargo, t.area].filter(Boolean).join(' · ') || '—'}
                       {t.exento && <span className="asi-exento" title="Puede marcar fuera de zona">exento</span>}
                     </div>
                   </td>
@@ -164,17 +164,8 @@ export default function AsistenciaArea() {
                       </>
                     ) : <span className="asi-sub">—</span>}
                   </td>
-                  <td>
-                    {t.entrada ? (
-                      <>
-                        {t.entrada.hora}
-                        {t.entrada.tardanza_min > 0 && (
-                          <div className="asi-sub asi-tarde-txt">+{t.entrada.tardanza_min} min</div>
-                        )}
-                      </>
-                    ) : <span className="asi-sub">—</span>}
-                  </td>
-                  <td>{t.salida ? t.salida.hora : <span className="asi-sub">—</span>}</td>
+                  <td><Hora m={t.entrada} /></td>
+                  <td><Hora m={t.salida} /></td>
                   <td>
                     {t.entrada ? (
                       <span className={t.entrada.dentro_zona === false ? 'asi-fuera' : ''}>
@@ -199,5 +190,41 @@ export default function AsistenciaArea() {
         </table>
       </div>
     </div>
+  );
+}
+
+/* La hora de una marca, con lo que el servidor ya dice de ella y la pantalla
+ * no estaba enseñando.
+ *
+ * UNA MARCA OBSERVADA SE VEIA IGUAL QUE UNA LIMPIA. El servidor manda el
+ * `estado` de cada marcacion -valida, observada, rechazada- y aqui solo se
+ * pintaba la hora. Una marca que el sistema no pudo verificar del todo
+ * -rostro sin referencia, fuera de zona, enviada desde la cola offline-
+ * parecia normal, y esta tabla existe justamente para que quien supervisa
+ * vea lo que no cuadra sin tener que entrar a cada ficha.
+ */
+function Hora({ m }) {
+  if (!m) return <span className="asi-sub">—</span>;
+  const avisos = [];
+  if (m.estado === 'observada') avisos.push('Registrada con observaciones');
+  if (m.estado === 'rechazada') avisos.push('Rechazada');
+  if (m.dentro_zona === false) avisos.push('Marcó fuera de su zona');
+  if (m.offline) avisos.push('Se envió sin conexión y se sincronizó después');
+
+  return (
+    <>
+      <span className={m.estado === 'rechazada' ? 'asi-marca-mala' : ''}>{m.hora}</span>
+      {avisos.length > 0 && (
+        <span
+          className={`asi-aviso-marca ${m.estado === 'rechazada' ? 'malo' : ''}`}
+          title={avisos.join(' · ')}
+        >
+          <FaExclamationTriangle />
+        </span>
+      )}
+      {m.tardanza_min > 0 && (
+        <div className="asi-sub asi-tarde-txt">+{m.tardanza_min} min</div>
+      )}
+    </>
   );
 }

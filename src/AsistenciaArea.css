@@ -238,3 +238,15 @@
   .maq-main > .asi-conectar { padding-left: 14px; }
   .asi { padding-left: 14px; padding-right: 14px; }
 }
+
+/* El aviso de una marca que el servidor no dio por limpia del todo. Ambar y
+   pequeño a proposito: no es un error, es algo que mirar. */
+.asi-aviso-marca {
+  margin-left: 6px;
+  font-size: 11px;
+  color: #b45309;
+  cursor: help;
+  vertical-align: 1px;
+}
+.asi-aviso-marca.malo { color: #b91c1c; }
+.asi-marca-mala { text-decoration: line-through; color: #b91c1c; }
