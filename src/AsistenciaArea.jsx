@@ -33,12 +33,11 @@
  */
 import { useEffect, useState } from 'react';
 import {
-  FaUserClock, FaSyncAlt, FaExternalLinkAlt, FaExclamationTriangle, FaMapMarkerAlt,
+  FaUserClock, FaSyncAlt, FaExclamationTriangle, FaMapMarkerAlt,
 } from 'react-icons/fa';
 import { asistenciaDelArea } from './asistencia';
 import './AsistenciaArea.css';
 
-const PANEL = 'https://asistencia.jriegopresurizado.org.pe/';
 
 const ESTADOS = {
   completo:   { texto: 'Completo',   clase: 'asi-ok' },
@@ -111,11 +110,11 @@ export default function AsistenciaArea() {
           <button className="asi-boton-sec" onClick={() => setTic((n) => n + 1)} disabled={cargando}>
             <FaSyncAlt className={cargando ? 'girando' : ''} /> Actualizar
           </button>
-          {/* Administrar -crear gente, dibujar zonas, programar turnos- se hace
-              donde ya está hecho. Esto es un enlace, no una copia. */}
-          <a className="asi-boton-sec" href={PANEL} target="_blank" rel="noreferrer">
-            <FaExternalLinkAlt /> Administrar
-          </a>
+          {/* Aquí había un enlace «Administrar» al panel de asistencia. Fuera:
+              sacaba a la gente de NEXHYDRO para hacer algo que ya se hace aquí
+              —las zonas están en la pestaña de al lado—. Lo que todavía no está
+              en NEXHYDRO es dar de alta trabajadores y programar turnos; eso se
+              resuelve con una pestaña más, no mandando a otro sitio. */}
         </div>
       </header>
 
