@@ -29,7 +29,7 @@ import MapaTematico from './MapaTematico';
 import { FaUserCircle, FaSignOutAlt, FaBars, FaMapMarkedAlt, FaListUl, FaChartPie, FaShieldAlt, FaFilePdf, FaTruck, FaClipboardList, FaClipboardCheck, FaDraftingCompass, FaChartLine, FaHardHat, FaFolderOpen, FaCalendarAlt, FaMobileAlt, FaUserTag, FaWater, FaFlask, FaFileContract, FaGasPump, FaRoute, FaPlusCircle, FaUserClock } from 'react-icons/fa';
 import logo from './assets/logo1.png';
 import EquiposEnlazados from './EquiposEnlazados';
-import AsistenciaArea from './AsistenciaArea';
+import Asistencia from './Asistencia';
 import Monitoreos from './Monitoreos';
 import Hydrometrix from './Hydrometrix';
 
@@ -436,7 +436,7 @@ function App() {
     return (
       <div className="maq">
         <RailGIS {...propsRail} />
-        <div className="maq-main"><AsistenciaArea /></div>
+        <div className="maq-main"><Asistencia /></div>
       </div>
     );
   }

@@ -1,0 +1,44 @@
+/* El marco de las dos pestañas de asistencia.
+ *
+ * La barra va pegada arriba y por encima del rail en z, porque las dos
+ * pantallas de dentro ya reservan el ancho del rail por su cuenta. */
+
+.asis-marco { min-height: 100vh; background: #f1f5f9; }
+
+.asis-pestanas {
+  position: sticky;
+  top: 0;
+  z-index: 600;
+  display: flex;
+  gap: 2px;
+  padding: 0 16px 0 calc(var(--rail-w, 286px) + 16px);
+  background: #fff;
+  border-bottom: 1px solid #e2e8f0;
+}
+.asis-pestanas button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 16px 11px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+}
+.asis-pestanas button:hover { color: #334155; }
+.asis-pestanas button.activa { color: #1d4ed8; border-bottom-color: #1d4ed8; }
+.asis-pestanas svg { font-size: 15px; }
+
+/* Las pantallas de dentro traen su propio alto de pantalla completa; con la
+ * barra encima sobraría ese tanto. */
+.asis-cuerpo > .asi,
+.asis-cuerpo > .zon { min-height: calc(100vh - 46px); }
+.asis-cuerpo > .zon { height: calc(100vh - 46px); }
+
+@media (max-width: 900px) {
+  .asis-pestanas { padding-left: 14px; }
+  .asis-cuerpo > .zon { height: auto; }
+}

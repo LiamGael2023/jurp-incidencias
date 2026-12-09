@@ -17,34 +17,34 @@
  */
 import { tokenActual } from './sesion';
 
-const RUTA = '/api/v1/mobile/asistencia/area/';
+const BASE = '/api/v1/mobile/asistencia';
 
 /* NO USA `pedir` A PROPOSITO. `pedir` descarta el cuerpo cuando la
- * respuesta no es 200, y aquí el cuerpo es justo lo que hace falta: este
- * endpoint distingue «la integración no está configurada en el servidor»
- * de «no tienes permiso» y de «asistencia no responde». Sin ese mensaje
- * los tres se verían igual, y el primero es un fallo de instalación que
- * alguien tiene que poder leer para arreglarlo. */
-export async function asistenciaDelArea(fecha, areaId) {
+ * respuesta no es 200, y aquí el cuerpo es justo lo que hace falta: estos
+ * endpoints distinguen «la integración no está configurada en el servidor»
+ * de «no tienes permiso», de «asistencia no responde» y de «ese polígono
+ * necesita tres puntos». Sin ese mensaje todos se verían igual, y el
+ * primero es un fallo de instalación que alguien tiene que poder leer. */
+async function llamar(ruta, opciones = {}) {
   const token = tokenActual();
   if (!token) return { ok: false, datos: null, motivo: 'sesion' };
 
-  const p = new URLSearchParams();
-  if (fecha) p.set('fecha', fecha);
-  if (areaId) p.set('area', String(areaId));
-  const q = p.toString();
-
+  const { cuerpo, metodo = 'GET' } = opciones;
   let res;
   try {
-    res = await fetch(`${RUTA}${q ? `?${q}` : ''}`, {
-      headers: { Authorization: `Token ${token}` },
+    res = await fetch(`${BASE}${ruta}`, {
+      method: metodo,
+      headers: {
+        Authorization: `Token ${token}`,
+        ...(cuerpo !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      },
+      ...(cuerpo !== undefined ? { body: JSON.stringify(cuerpo) } : {}),
     });
   } catch {
     return { ok: false, datos: null, motivo: 'red' };
   }
 
   const datos = await res.json().catch(() => null);
-
   if (res.ok) return { ok: true, datos, motivo: null };
 
   const detalle = (datos && datos.detail) || null;
@@ -54,7 +54,7 @@ export async function asistenciaDelArea(fecha, areaId) {
       ok: false,
       datos: null,
       motivo: 'permiso',
-      detalle: detalle || 'Tu cuenta no tiene permiso para ver la asistencia del área.',
+      detalle: detalle || 'Tu cuenta no tiene permiso para esto.',
     };
   }
   return {
@@ -64,3 +64,25 @@ export async function asistenciaDelArea(fecha, areaId) {
     detalle: detalle || `El servidor respondió ${res.status}.`,
   };
 }
+
+/** Lo que ve un jefe de su área en una fecha. */
+export function asistenciaDelArea(fecha, areaId) {
+  const p = new URLSearchParams();
+  if (fecha) p.set('fecha', fecha);
+  if (areaId) p.set('area', String(areaId));
+  const q = p.toString();
+  return llamar(`/area/${q ? `?${q}` : ''}`);
+}
+
+/* Las zonas de marcación. Dibujarlas es cosa de la pantalla; decidir si
+ * una marcación cae dentro sigue siendo de asistencia. */
+export const listarZonas = () => llamar('/zonas/');
+export const crearZona = (zona) => llamar('/zonas/', { metodo: 'POST', cuerpo: zona });
+export const editarZona = (id, cambios) =>
+  llamar(`/zonas/${id}/`, { metodo: 'PATCH', cuerpo: cambios });
+export const desactivarZona = (id) => llamar(`/zonas/${id}/`, { metodo: 'DELETE' });
+export const asignarZona = (id, trabajadores, areas) =>
+  llamar(`/zonas/${id}/asignar/`, { metodo: 'POST', cuerpo: { trabajadores, areas } });
+
+/** El padrón mínimo: quién hay y de qué área, para poder asignar. */
+export const listarTrabajadores = () => llamar('/trabajadores/');
