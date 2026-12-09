@@ -266,3 +266,84 @@
   .per-acciones { white-space: normal; text-align: left; }
   .per-acciones button { margin: 3px 6px 0 0; }
 }
+
+/* ── traer de NEXHYDRO ───────────────────────────────────────────────── */
+.per-selector {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 16px 0 6px;
+  padding: 9px 11px;
+  background: #f8fafc;
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: #475569;
+}
+.per-selector label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.per-selector span { font-weight: 600; color: #1d4ed8; }
+
+.per-padron {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 290px;
+  overflow: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+}
+.per-padron li {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 12px;
+  border-bottom: 1px solid #f1f5f9;
+}
+.per-padron li:last-child { border-bottom: 0; }
+.per-padron li > div { flex: 1; min-width: 0; }
+.per-padron b { display: block; font-size: 13px; color: #0f172a; }
+.per-padron small { font-size: 11.5px; color: #64748b; }
+.per-padron code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; }
+.per-padron input[type="checkbox"] { flex: none; }
+
+.per-motivo {
+  flex: none;
+  font-size: 11px;
+  color: #94a3b8;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 2px 8px;
+  border-radius: 20px;
+}
+
+/* La lista de claves recién creadas. Se ve una vez: tiene que leerse y
+   copiarse sin pelear con ella. */
+.per-claves {
+  max-height: 320px;
+  overflow: auto;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+.per-claves table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.per-claves th {
+  position: sticky;
+  top: 0;
+  background: #f1f5f9;
+  text-align: left;
+  padding: 8px 12px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  color: #64748b;
+}
+.per-claves td { padding: 8px 12px; border-top: 1px solid #e2e8f0; }
+.per-claves code {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 5px;
+  padding: 3px 8px;
+  user-select: all;
+}
+.per-claves .per-clave { font-weight: 700; letter-spacing: 1.2px; color: #0f172a; }
+
+.per-fallos { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; }

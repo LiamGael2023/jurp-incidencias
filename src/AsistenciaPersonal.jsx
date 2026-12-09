@@ -25,9 +25,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FaUserPlus, FaSyncAlt, FaKey, FaPen, FaUserSlash, FaUserCheck,
-  FaExclamationTriangle, FaRegClock, FaSearch,
+  FaExclamationTriangle, FaRegClock, FaSearch, FaFileImport, FaCopy,
 } from 'react-icons/fa';
 import Swal from 'sweetalert2';
+import { pedir } from './sesion';
 import {
   listarPersonas, crearPersona, editarPersona, desactivarPersona, claveNueva,
   listarHorarios, crearHorario, editarHorario, desactivarHorario,
@@ -88,6 +89,7 @@ export default function AsistenciaPersonal() {
   const [soloActivos, setSoloActivos] = useState(true);
   const [ficha, setFicha] = useState(null);     // null | {…} en edición
   const [horariosAbierto, setHorariosAbierto] = useState(false);
+  const [importar, setImportar] = useState(false);
   const [error, setError] = useState(null);
   const [cargando, setCargando] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -229,6 +231,9 @@ export default function AsistenciaPersonal() {
           <button className="asi-boton-sec" onClick={() => setHorariosAbierto(true)}>
             <FaRegClock /> Horarios
           </button>
+          <button className="asi-boton-sec" onClick={() => { setError(null); setImportar(true); }}>
+            <FaFileImport /> Traer de NEXHYDRO
+          </button>
           <button className="asi-boton-sec" onClick={recargar} disabled={cargando}>
             <FaSyncAlt className={cargando ? 'girando' : ''} /> Actualizar
           </button>
@@ -312,6 +317,16 @@ export default function AsistenciaPersonal() {
         <Horarios
           horarios={horarios}
           onCerrar={() => { setHorariosAbierto(false); recargar(); }}
+          onError={setError}
+        />
+      )}
+
+      {importar && (
+        <Importar
+          yaEstan={gente}
+          areas={areas}
+          horarios={horarios}
+          onCerrar={(huboAltas) => { setImportar(false); if (huboAltas) recargar(); }}
           onError={setError}
         />
       )}
@@ -540,6 +555,293 @@ function Horarios({ horarios, onCerrar, onError }) {
               <button className="asi-boton-sec" onClick={() => setEdita(null)}>Volver</button>
               <button className="asi-boton" onClick={guardar} disabled={guardando}>
                 {guardando ? 'Guardando…' : 'Guardar horario'}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ───────────────────────── Traer de NEXHYDRO ──────────────────────────
+ *
+ * QUÉ HACE Y QUÉ NO
+ *
+ * Crea en asistencia una cuenta por cada persona de NEXHYDRO que elijas.
+ * No las enlaza: a partir de ahí son dos registros en dos sistemas, y
+ * editar uno no toca el otro. Enlazarlos de verdad pediría que un sistema
+ * confiara en el padrón del otro, y ya decidimos que no.
+ *
+ * EL ROL NO SE HEREDA, Y ES A PROPÓSITO. «Gerencia» en NEXHYDRO significa
+ * qué pantallas ve; «admin» en asistencia significa que puede dar de alta
+ * gente y tocar turnos de toda la empresa. Son cosas distintas que se
+ * llaman parecido. Traerlo automáticamente convertiría a cualquiera con
+ * gerencia en NEXHYDRO en administrador de la planilla sin que nadie lo
+ * hubiera decidido. Se elige aquí, para toda la tanda, y por defecto es
+ * «Trabajador».
+ *
+ * LAS CLAVES SE VEN UNA VEZ. Al terminar sale la lista de usuario y clave.
+ * Si se cierra esa pantalla, no hay forma de recuperarlas: hay que generar
+ * una nueva por persona. Por eso cerrar pide confirmación.
+ */
+const API_USUARIOS = '/api/v1/mobile/users/list/';
+
+function Importar({ yaEstan, areas, horarios, onCerrar, onError }) {
+  const [gente, setGente] = useState(null);     // null = cargando
+  const [marcados, setMarcados] = useState(() => new Set());
+  const [area, setArea] = useState('');
+  const [horario, setHorario] = useState('');
+  const [rol, setRol] = useState('trabajador');
+  const [trabajando, setTrabajando] = useState(false);
+  const [avance, setAvance] = useState(0);
+  const [hechas, setHechas] = useState(null);   // [{username, clave}] al terminar
+  const [fallos, setFallos] = useState([]);
+
+  // Quién está ya en asistencia, por nombre de usuario. Es lo único que
+  // tienen en común los dos padrones, así que es la comparación posible.
+  const existentes = useMemo(
+    () => new Set(yaEstan.map((p) => String(p.username).toLowerCase())),
+    [yaEstan]);
+
+  useEffect(() => {
+    let vivo = true;
+    (async () => {
+      const r = await pedir(API_USUARIOS, { callar: [403, 404] });
+      if (!vivo) return;
+      if (!r.ok || !r.datos || !Array.isArray(r.datos.results)) {
+        onError('No se pudo leer el padrón de NEXHYDRO.');
+        setGente([]);
+        return;
+      }
+      setGente(r.datos.results);
+    })();
+    return () => { vivo = false; };
+  }, [onError]);
+
+  const filas = useMemo(() => (gente || []).map((u) => {
+    const user = String(u.username || '').toLowerCase();
+    const nombre = `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.username;
+    let motivo = null;
+    if (existentes.has(user)) motivo = 'ya está en asistencia';
+    else if (!u.is_active) motivo = 'inactivo en NEXHYDRO';
+    // Las cuentas de servicio no son personas y no marcan. Se enseñan para
+    // que se vea que no se las está escondiendo, pero no se pueden elegir.
+    else if (user.startsWith('svc')) motivo = 'cuenta de servicio';
+    return { ...u, nombre, user, motivo };
+  }).sort((a, b) => (a.motivo ? 1 : 0) - (b.motivo ? 1 : 0)
+                 || a.nombre.localeCompare(b.nombre)), [gente, existentes]);
+
+  const elegibles = filas.filter((f) => !f.motivo);
+
+  function alternar(id) {
+    setMarcados((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id); else n.add(id);
+      return n;
+    });
+  }
+
+  const todosMarcados = elegibles.length > 0 && elegibles.every((f) => marcados.has(f.id));
+
+  async function traer() {
+    const lista = elegibles.filter((f) => marcados.has(f.id));
+    if (!lista.length) return;
+    setTrabajando(true);
+    setAvance(0);
+    const nuevas = [];
+    const malas = [];
+    // De una en una, no en paralelo: son altas, y si algo falla a la mitad
+    // quiero saber exactamente cuáles entraron y cuáles no.
+    for (const f of lista) {
+      const r = await crearPersona({
+        username: f.username,
+        first_name: f.first_name || '',
+        last_name: f.last_name || '',
+        email: f.email || '',
+        rol,
+        area: area === '' ? null : Number(area),
+        horario: horario === '' ? null : Number(horario),
+      });
+      if (r.ok && r.datos && r.datos.clave) {
+        nuevas.push({ nombre: f.nombre, username: r.datos.username, clave: r.datos.clave });
+      } else {
+        malas.push({ nombre: f.nombre, motivo: mensaje(r, 'no se pudo crear') });
+      }
+      setAvance((n) => n + 1);
+    }
+    setTrabajando(false);
+    setFallos(malas);
+    setHechas(nuevas);
+  }
+
+  function copiarTodo() {
+    const texto = hechas.map((c) => `${c.nombre}\t${c.username}\t${c.clave}`).join('\n');
+    navigator.clipboard.writeText(texto).then(
+      () => Swal.fire({ icon: 'success', title: 'Copiado', timer: 1200,
+                        showConfirmButton: false }),
+      () => onError('El navegador no dejó copiar. Apúntalas a mano.'));
+  }
+
+  async function cerrar() {
+    if (hechas && hechas.length) {
+      const ok = await Swal.fire({
+        icon: 'warning',
+        title: '¿Ya apuntaste las claves?',
+        text: 'Al cerrar esta ventana desaparecen. Para recuperarlas habría '
+            + 'que generar una nueva por persona.',
+        showCancelButton: true,
+        confirmButtonText: 'Sí, cerrar',
+        cancelButtonText: 'Todavía no',
+        confirmButtonColor: '#b45309',
+      });
+      if (!ok.isConfirmed) return;
+    }
+    onCerrar(Boolean(hechas && hechas.length));
+  }
+
+  return (
+    <div className="per-fondo" onClick={cerrar}>
+      <div className="per-panel per-panel-ancho" onClick={(e) => e.stopPropagation()}>
+        <h3>Traer personal de NEXHYDRO</h3>
+
+        {/* ── resultado ── */}
+        {hechas && (
+          <>
+            {hechas.length > 0 && (
+              <>
+                <p className="per-nota per-nota-alta">
+                  <b>Apunta esto ahora.</b> Estas claves se ven una sola vez.
+                  Cada persona las usa en <b>PLUVIRA → Mi asistencia</b> la
+                  primera vez, y no se las vuelve a pedir en ese celular.
+                </p>
+                <div className="per-claves">
+                  <table>
+                    <thead><tr><th>Persona</th><th>Usuario</th><th>Clave</th></tr></thead>
+                    <tbody>
+                      {hechas.map((c) => (
+                        <tr key={c.username}>
+                          <td>{c.nombre}</td>
+                          <td><code>{c.username}</code></td>
+                          <td><code className="per-clave">{c.clave}</code></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+            {fallos.length > 0 && (
+              <div className="asi-error" style={{ marginTop: 14 }}>
+                <FaExclamationTriangle />
+                <div>
+                  <b>{fallos.length} no entraron:</b>
+                  <ul className="per-fallos">
+                    {fallos.map((f) => <li key={f.nombre}>{f.nombre} — {f.motivo}</li>)}
+                  </ul>
+                </div>
+              </div>
+            )}
+            <div className="per-pie">
+              {hechas.length > 0 && (
+                <button className="asi-boton-sec" onClick={copiarTodo}>
+                  <FaCopy /> Copiar todo
+                </button>
+              )}
+              <button className="asi-boton" onClick={cerrar}>Cerrar</button>
+            </div>
+          </>
+        )}
+
+        {/* ── selección ── */}
+        {!hechas && (
+          <>
+            <p className="per-nota per-nota-alta">
+              Se crea una cuenta de asistencia por persona. No quedan enlazadas
+              con la de NEXHYDRO: son dos registros en dos sistemas. El rol
+              tampoco se hereda — «Gerencia» allí y «admin» aquí no significan
+              lo mismo.
+            </p>
+
+            <div className="per-rejilla">
+              <label>
+                Área para toda la tanda
+                <select value={area} onChange={(e) => setArea(e.target.value)}>
+                  <option value="">— sin área —</option>
+                  {areas.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
+                </select>
+              </label>
+              <label>
+                Horario fijo
+                <select value={horario} onChange={(e) => setHorario(e.target.value)}>
+                  <option value="">— sin horario fijo —</option>
+                  {horarios.map((h) => (
+                    <option key={h.id} value={h.id}>
+                      {h.nombre} ({h.hora_entrada}–{h.hora_salida})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Rol en asistencia
+                <select value={rol} onChange={(e) => setRol(e.target.value)}>
+                  <option value="trabajador">Trabajador</option>
+                  <option value="supervisor">Supervisor</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </label>
+            </div>
+
+            {gente === null && <p className="per-vacio">Leyendo el padrón…</p>}
+
+            {gente !== null && (
+              <>
+                <div className="per-selector">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={todosMarcados}
+                      disabled={!elegibles.length}
+                      onChange={() => setMarcados(todosMarcados
+                        ? new Set()
+                        : new Set(elegibles.map((f) => f.id)))}
+                    />
+                    {elegibles.length
+                      ? `Marcar los ${elegibles.length} que se pueden traer`
+                      : 'No hay nadie nuevo que traer'}
+                  </label>
+                  <span>{marcados.size} elegidos</span>
+                </div>
+
+                <ul className="per-padron">
+                  {filas.map((f) => (
+                    <li key={f.id} className={f.motivo ? 'per-inactivo' : ''}>
+                      <input
+                        type="checkbox"
+                        disabled={Boolean(f.motivo)}
+                        checked={marcados.has(f.id)}
+                        onChange={() => alternar(f.id)}
+                      />
+                      <div>
+                        <b>{f.nombre}</b>
+                        <small><code>{f.username}</code>{f.role_label ? ` · ${f.role_label}` : ''}</small>
+                      </div>
+                      {f.motivo && <span className="per-motivo">{f.motivo}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+
+            <div className="per-pie">
+              <button className="asi-boton-sec" onClick={cerrar}>Cancelar</button>
+              <button className="asi-boton" onClick={traer}
+                disabled={trabajando || !marcados.size}>
+                {trabajando
+                  ? `Creando… ${avance}/${marcados.size}`
+                  : (marcados.size
+                      ? `Traer ${marcados.size} ${marcados.size === 1 ? 'persona' : 'personas'}`
+                      : 'Traer')}
               </button>
             </div>
           </>
