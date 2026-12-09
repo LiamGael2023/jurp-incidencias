@@ -42,7 +42,7 @@ import Swal from 'sweetalert2';
 import { TeselasBase } from './capasBase';
 import {
   asignarZona, crearZona, desactivarZona, editarZona, listarTrabajadores, listarZonas,
-} from './asistencia';
+} from './asistenciaApi';
 import './AsistenciaZonas.css';
 
 // Centro de JURP: el valle de Chao–Virú. Solo se usa cuando no hay ninguna

@@ -10,15 +10,23 @@
  * pantallas, que es lo que la gente de JURP necesita sin salir de NEXHYDRO.
  */
 import { useState } from 'react';
-import { FaMapMarkedAlt, FaUserClock } from 'react-icons/fa';
+import { FaMapMarkedAlt, FaUserClock, FaUsersCog } from 'react-icons/fa';
 import AsistenciaArea from './AsistenciaArea';
+import AsistenciaPersonal from './AsistenciaPersonal';
 import AsistenciaZonas from './AsistenciaZonas';
 import './Asistencia.css';
 
 const PESTANAS = [
   { clave: 'hoy', titulo: 'Asistencia del día', icono: <FaUserClock /> },
   { clave: 'zonas', titulo: 'Zonas de marcación', icono: <FaMapMarkedAlt /> },
+  { clave: 'personal', titulo: 'Personal', icono: <FaUsersCog /> },
 ];
+
+const VISTAS = {
+  hoy: AsistenciaArea,
+  zonas: AsistenciaZonas,
+  personal: AsistenciaPersonal,
+};
 
 export default function Asistencia() {
   const [cual, setCual] = useState('hoy');
@@ -33,7 +41,7 @@ export default function Asistencia() {
         ))}
       </nav>
       <div className="asis-cuerpo">
-        {cual === 'hoy' ? <AsistenciaArea /> : <AsistenciaZonas />}
+        {(() => { const Vista = VISTAS[cual] || AsistenciaArea; return <Vista />; })()}
       </div>
     </div>
   );

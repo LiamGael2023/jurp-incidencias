@@ -35,7 +35,7 @@ import { useEffect, useState } from 'react';
 import {
   FaUserClock, FaSyncAlt, FaExclamationTriangle, FaMapMarkerAlt,
 } from 'react-icons/fa';
-import { asistenciaDelArea } from './asistencia';
+import { asistenciaDelArea } from './asistenciaApi';
 import './AsistenciaArea.css';
 
 

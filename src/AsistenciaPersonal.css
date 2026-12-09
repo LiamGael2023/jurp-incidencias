@@ -1,0 +1,268 @@
+/* Personal de asistencia. Reusa .asi-boton, .asi-tabla y .asi-error de
+   AsistenciaArea.css: es la misma pantalla con otra tabla, y dos juegos de
+   botones distintos en pestañas contiguas se notan. */
+
+.per { padding: 22px 22px 40px; }
+
+.per-cab {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.per-titulo { display: flex; gap: 12px; align-items: center; }
+.per-titulo > svg { font-size: 26px; color: #1d4ed8; flex: none; }
+.per-titulo h2 { margin: 0; font-size: 21px; color: #0f172a; }
+.per-titulo span { font-size: 12.5px; color: #64748b; }
+
+.per-controles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.per-buscador {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  height: 34px;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+}
+.per-buscador svg { color: #94a3b8; font-size: 12px; flex: none; }
+.per-buscador input { border: 0; outline: 0; font-size: 13px; width: 210px; background: none; }
+
+.per-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #475569;
+  user-select: none;
+  cursor: pointer;
+}
+
+/* ── tabla ───────────────────────────────────────────────────────────── */
+.per .asi-tabla td { vertical-align: middle; }
+.per .asi-tabla td b { display: block; color: #0f172a; }
+.per .asi-tabla td small { color: #64748b; font-size: 11.5px; }
+.per .asi-tabla code {
+  font-size: 12px;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 5px;
+  color: #334155;
+}
+
+.per-suave { color: #94a3b8; font-style: italic; }
+
+.per-rol {
+  font-size: 11px;
+  text-transform: capitalize;
+  background: #eef2ff;
+  color: #4338ca;
+  padding: 2px 8px;
+  border-radius: 20px;
+}
+
+/* Una fila desactivada se ve apagada, pero legible: sigue siendo
+   información, no basura. */
+.per-inactivo { background: #fafafa; }
+.per-inactivo td b,
+.per-inactivo td { color: #94a3b8; }
+
+.per-acciones { white-space: nowrap; text-align: right; }
+.per-acciones button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  color: #334155;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.per-acciones button:hover { border-color: #94a3b8; background: #f8fafc; }
+.per-acciones button svg { font-size: 11px; }
+.per-acciones .per-peligro { color: #b91c1c; border-color: #fecaca; }
+.per-acciones .per-peligro:hover { background: #fef2f2; border-color: #f87171; }
+
+.per-vacio { text-align: center; color: #94a3b8; padding: 26px 0; font-size: 13px; }
+
+/* ── panel flotante ──────────────────────────────────────────────────── */
+.per-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, .45);
+}
+.per-panel {
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  padding: 22px;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 18px 50px rgba(15, 23, 42, .25);
+}
+.per-panel-ancho { max-width: 680px; }
+.per-panel h3 { margin: 0 0 16px; font-size: 18px; color: #0f172a; }
+
+.per-rejilla {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.per-rejilla label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+.per-rejilla input,
+.per-rejilla select {
+  height: 34px;
+  padding: 0 9px;
+  font-size: 13px;
+  font-weight: 400;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+}
+.per-rejilla input:focus,
+.per-rejilla select:focus { outline: 2px solid #bfdbfe; border-color: #1d4ed8; }
+.per-rejilla input:disabled { background: #f1f5f9; color: #64748b; }
+.per-rejilla input[type="color"] { padding: 2px; }
+
+.per-nota {
+  margin: 14px 0 0;
+  font-size: 12.5px;
+  color: #64748b;
+}
+.per-nota-alta {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  background: #eff6ff;
+  border-radius: 8px;
+  color: #1e40af;
+}
+
+.per-pie {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+/* ── horarios ────────────────────────────────────────────────────────── */
+.per-horarios { list-style: none; margin: 0; padding: 0; }
+.per-horarios li {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 4px;
+  border-bottom: 1px solid #f1f5f9;
+}
+.per-horarios li > div { flex: 1; min-width: 0; }
+.per-horarios b { display: block; font-size: 13.5px; color: #0f172a; }
+.per-horarios small { font-size: 11.5px; color: #64748b; }
+.per-horarios button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  font-size: 12px;
+  color: #334155;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.per-horarios .per-peligro { color: #b91c1c; border-color: #fecaca; }
+
+.per-color { width: 11px; height: 32px; border-radius: 4px; flex: none; }
+
+.per-dias { margin-top: 14px; }
+.per-dias > span { font-size: 12px; font-weight: 600; color: #475569; }
+.per-dias > div { display: flex; gap: 6px; margin-top: 7px; }
+.per-dias button {
+  flex: 1;
+  padding: 7px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.per-dias button.activo {
+  color: #fff;
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+.per-plegable + .per-rejilla { margin-top: 10px; }
+
+.per-plegable {
+  margin-top: 16px;
+  padding: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1d4ed8;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* La credencial recién creada, dentro del diálogo de Swal. */
+.per-credencial {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  text-align: left;
+}
+.per-credencial > div { display: flex; align-items: center; gap: 10px; }
+.per-credencial span {
+  width: 64px;
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  color: #64748b;
+}
+.per-credencial code {
+  flex: 1;
+  padding: 7px 11px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: #0f172a;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  user-select: all;
+}
+
+@media (max-width: 760px) {
+  .per { padding: 16px 14px 32px; }
+  .per-rejilla { grid-template-columns: 1fr; }
+  .per-buscador input { width: 140px; }
+  .per-acciones { white-space: normal; text-align: left; }
+  .per-acciones button { margin: 3px 6px 0 0; }
+}

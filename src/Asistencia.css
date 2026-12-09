@@ -38,6 +38,9 @@
  * pierde y el rail -que es un overlay fijo- se come la primera columna de
  * la tabla y el panel entero de las zonas. */
 .asis-cuerpo > .asi { padding-left: calc(var(--rail-w, 286px) + 22px); }
+/* `.per` lleva tambien la clase `.asi`, asi que la reserva de arriba ya la
+   cubre. Esta linea existe para que se vea al leer el fichero que son
+   tres pantallas y no dos. */
 .asis-cuerpo > .zon { padding-left: var(--rail-w, 286px); }
 
 /* Las pantallas de dentro traen su propio alto de pantalla completa; con la
