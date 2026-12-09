@@ -58,7 +58,12 @@ def main():
     with io.open(ruta, encoding='utf-8') as f:
         s = f.read()
 
-    if "datos.get('mensaje') or datos.get('detail')" in s:
+    # OJO CON ESTA COMPROBACION. La primera version buscaba solo la linea
+    # `datos.get('mensaje') or datos.get('detail')`, y esa linea ya existia en
+    # `_mio` -la funcion de «mi asistencia»-. El parche se dio por aplicado sin
+    # tocar `_llamar`, que era justo lo que habia que arreglar, y lo dijo con
+    # un OK. Se comprueba el bloque entero, que si es unico.
+    if NUEVO in s:
         print('OK  ya esta aplicado')
         return 0
     if s.count(VIEJO) != 1:
