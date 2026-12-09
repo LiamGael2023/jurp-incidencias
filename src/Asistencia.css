@@ -32,6 +32,14 @@
 .asis-pestanas button.activa { color: #1d4ed8; border-bottom-color: #1d4ed8; }
 .asis-pestanas svg { font-size: 15px; }
 
+/* EL HUECO DEL RAIL, OTRA VEZ. Las dos pantallas lo reservan con
+ * `.maq-main > .asi`, y al meterlas dentro de este marco dejaron de ser
+ * hijas directas de `.maq-main`: el selector no coincide, la reserva se
+ * pierde y el rail -que es un overlay fijo- se come la primera columna de
+ * la tabla y el panel entero de las zonas. */
+.asis-cuerpo > .asi { padding-left: calc(var(--rail-w, 286px) + 22px); }
+.asis-cuerpo > .zon { padding-left: var(--rail-w, 286px); }
+
 /* Las pantallas de dentro traen su propio alto de pantalla completa; con la
  * barra encima sobraría ese tanto. */
 .asis-cuerpo > .asi,
@@ -40,5 +48,7 @@
 
 @media (max-width: 900px) {
   .asis-pestanas { padding-left: 14px; }
+  .asis-cuerpo > .asi,
+  .asis-cuerpo > .zon { padding-left: 14px; }
   .asis-cuerpo > .zon { height: auto; }
 }
