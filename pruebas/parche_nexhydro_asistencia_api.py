@@ -51,6 +51,7 @@ from __future__ import print_function
 import argparse
 import io
 import os
+import re
 import shutil
 import sys
 
@@ -143,8 +144,14 @@ RUTA_NUEVA = """    # Asistencia: ventana de lectura al sistema de asistencia.
 
     # Monitoreos rutinarios."""
 
-IMPORT_NUEVO = ("from apps.core.asistencia_remota import area as asistencia_area"
-                "  # noqa: E402")
+# El prefijo con que ese fichero importa `core` NO se supone: se lee de el.
+# Ese proyecto es importable por dos caminos a la vez -`apps.core.*` y
+# `src.apps.core.*`, porque el PYTHONPATH lleva /app, /app/src y
+# /app/src/apps- y mezclarlos hace que Django registre los modelos dos
+# veces y reviente con «Conflicting models». Ya paso.
+PREFIJO = re.compile(r'^from\s+([\w.]+)\.core\.', re.M)
+IMPORT_NUEVO = ('from %s.core.asistencia_remota import area as asistencia_area'
+                '  # noqa: E402')
 
 AJUSTES = u'''
 
@@ -214,7 +221,13 @@ def main():
             print('NO SE TOCA NADA. api/urls.py no tiene `urlpatterns` en el '
                   'margen izquierdo.', file=sys.stderr)
             return 1
-        lineas.insert(donde, IMPORT_NUEVO)
+        m = PREFIJO.search(s)
+        if not m:
+            print('NO SE TOCA NADA. No veo con que prefijo importa api/urls.py '
+                  'el paquete core, y suponerlo rompe el arranque.',
+                  file=sys.stderr)
+            return 1
+        lineas.insert(donde, IMPORT_NUEVO % m.group(1))
         lineas.insert(donde + 1, '')
         plan.append(('editar', urls, '\n'.join(lineas)))
 
