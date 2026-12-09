@@ -119,6 +119,46 @@ export const desactivarPersona = (id) =>
 export const claveNueva = (id) =>
   llamar(`/personas/${id}/clave/`, { metodo: 'POST' });
 
+/* ───────────────────── Foto de referencia del rostro ─────────────────
+ *
+ * Sin ella el servidor no puede comparar el rostro de una marcación con
+ * nadie: la marca entra —no bloquea, a propósito— pero queda observada, y
+ * lo único que garantiza que es suya es la sesión de quien marcó.
+ *
+ * `subirRostro` NO usa `llamar`: eso manda JSON y aquí va un fichero. Y el
+ * cuerpo del error importa más que en ningún otro sitio — si la foto no
+ * tiene una cara detectable, el servidor NO la guarda y dice por qué, y ese
+ * texto es lo único que le explica a quien la sube que pruebe con otra.
+ */
+export async function subirRostro(id, archivo) {
+  const token = tokenActual();
+  if (!token) return { ok: false, datos: null, motivo: 'sesion' };
+  const cuerpo = new FormData();
+  cuerpo.append('foto', archivo);
+  let res;
+  try {
+    res = await fetch(`${BASE}/personas/${id}/rostro/`, {
+      method: 'POST',
+      headers: { Authorization: `Token ${token}` },  // sin Content-Type: lo pone el navegador con su frontera
+      body: cuerpo,
+    });
+  } catch {
+    return { ok: false, datos: null, motivo: 'red' };
+  }
+  const datos = await res.json().catch(() => null);
+  if (res.ok) return { ok: true, datos, motivo: null };
+  return {
+    ok: false,
+    datos,
+    motivo: res.status === 401 ? 'sesion' : 'raro',
+    detalle: (datos && (datos.detail || datos.mensaje))
+      || `El servidor respondió ${res.status}.`,
+  };
+}
+
+export const quitarRostro = (id) =>
+  llamar(`/personas/${id}/rostro/`, { metodo: 'DELETE' });
+
 /* Horarios: el turno fijo semanal de cada quien. Una asignación de turno
  * lo pisa en un día concreto; sin asignación, manda este. */
 export const listarHorarios = () => llamar('/horarios/');

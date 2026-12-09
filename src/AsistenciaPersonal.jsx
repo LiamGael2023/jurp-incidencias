@@ -27,13 +27,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FaUserPlus, FaSyncAlt, FaPen, FaUserSlash, FaUserCheck,
-  FaExclamationTriangle, FaRegClock, FaSearch, FaFileImport,
+  FaExclamationTriangle, FaRegClock, FaSearch, FaFileImport, FaCamera,
 } from 'react-icons/fa';
 import Swal from 'sweetalert2';
 import { pedir } from './sesion';
 import {
   listarPersonas, crearPersona, editarPersona, desactivarPersona,
   listarHorarios, crearHorario, editarHorario, desactivarHorario,
+  subirRostro, quitarRostro,
 } from './asistenciaApi';
 import './AsistenciaPersonal.css';
 
@@ -61,6 +62,7 @@ export default function AsistenciaPersonal() {
   const [ficha, setFicha] = useState(null);     // null | {…} en edición
   const [horariosAbierto, setHorariosAbierto] = useState(false);
   const [importar, setImportar] = useState(false);
+  const [rostro, setRostro] = useState(null);
   const [error, setError] = useState(null);
   const [cargando, setCargando] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -210,7 +212,16 @@ export default function AsistenciaPersonal() {
               <tr key={p.id} className={p.activo ? '' : 'per-inactivo'}>
                 <td>
                   <b>{p.nombre}</b>
-                  <small>{[p.cargo, p.documento].filter(Boolean).join(' · ') || '—'}</small>
+                  <small>
+                    {[p.cargo, p.documento].filter(Boolean).join(' · ') || '—'}
+                    {p.tiene_rostro === false && (
+                      <span className="per-sin-rostro" title={
+                        'Sus marcas quedarán observadas: el servidor no tiene con qué '
+                        + 'comparar su rostro'}>
+                        sin foto de referencia
+                      </span>
+                    )}
+                  </small>
                 </td>
                 <td><code>{p.username}</code></td>
                 <td>{p.area_nombre || '—'}</td>
@@ -227,6 +238,9 @@ export default function AsistenciaPersonal() {
                     <span className="per-motivo">superadministrador</span>
                   )}
                   {p.editable !== false && <>
+                  <button onClick={() => { setError(null); setRostro(p); }}>
+                    <FaCamera /> Rostro
+                  </button>
                   <button onClick={() => { setError(null); setFicha({
                     ...VACIA, ...p,
                     area: p.area ?? '', horario: p.horario ?? '',
@@ -269,6 +283,13 @@ export default function AsistenciaPersonal() {
           horarios={horarios}
           onCerrar={() => { setHorariosAbierto(false); recargar(); }}
           onError={setError}
+        />
+      )}
+
+      {rostro && (
+        <Rostro
+          persona={rostro}
+          onCerrar={(cambio) => { setRostro(null); if (cambio) recargar(); }}
         />
       )}
 
@@ -828,6 +849,139 @@ function Importar({ ocupados, yaEstan, areas, horarios, onCerrar, onError }) {
             </div>
           </>
         )}
+      </div>
+    </div>
+  );
+}
+
+/* ───────────────────── Foto de referencia del rostro ──────────────────
+ *
+ * QUÉ DECIDE ESTA FOTO
+ *
+ * Es contra lo que el servidor compara el rostro de cada marcación. Sin
+ * ella, la marca entra igual pero queda observada, y lo único que garantiza
+ * que es de esa persona es su sesión: el reto de girar la cabeza demuestra
+ * que hay alguien vivo delante de la cámara, no que sea quien dice.
+ *
+ * DOS COSAS QUE ESTA PANTALLA NO HACE, Y ES A PROPÓSITO:
+ *
+ * No recorta, no mejora y no valida la foto. Eso lo hace el servidor con el
+ * mismo código que usa el panel de asistencia, y si no detecta una cara NO
+ * GUARDA NADA y dice por qué. Aquí solo se enseña ese motivo. Una foto sin
+ * cara detectable guardada como referencia dejaría a esa persona sin poder
+ * verificarse nunca, y el fallo aparecería mucho después, en la primera
+ * marca que alguien discuta.
+ *
+ * Y no guarda la foto en el navegador. La vista previa es un objeto en
+ * memoria que se suelta al cerrar.
+ */
+function Rostro({ persona, onCerrar }) {
+  const [archivo, setArchivo] = useState(null);
+  const [vista, setVista] = useState(null);
+  const [subiendo, setSubiendo] = useState(false);
+  const [resultado, setResultado] = useState(null);   // {ok, texto}
+  const [tiene, setTiene] = useState(persona.tiene_rostro === true);
+
+  // La vista previa es una URL de objeto: hay que soltarla o el navegador se
+  // queda con la imagen en memoria hasta recargar la página.
+  useEffect(() => () => { if (vista) URL.revokeObjectURL(vista); }, [vista]);
+
+  function elegir(e) {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    if (vista) URL.revokeObjectURL(vista);
+    setArchivo(f);
+    setVista(URL.createObjectURL(f));
+    setResultado(null);
+  }
+
+  async function subir() {
+    if (!archivo) return;
+    setSubiendo(true);
+    const r = await subirRostro(persona.id, archivo);
+    setSubiendo(false);
+    if (r.ok && r.datos && r.datos.ok) {
+      setTiene(true);
+      setResultado({ ok: true, texto: r.datos.mensaje || 'Foto de referencia guardada.' });
+      return;
+    }
+    // El motivo más común y más útil: «no se detectó un rostro en la foto».
+    setResultado({
+      ok: false,
+      texto: (r.datos && (r.datos.mensaje || r.datos.detail)) || r.detalle
+        || 'No se pudo guardar la foto.',
+    });
+  }
+
+  async function quitar() {
+    const ok = await Swal.fire({
+      icon: 'warning',
+      title: `Quitar la foto de ${persona.nombre}`,
+      text: 'Sus marcas volverán a quedar observadas, porque el servidor no '
+          + 'tendrá con qué comparar su rostro.',
+      showCancelButton: true,
+      confirmButtonText: 'Quitar',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#b91c1c',
+    });
+    if (!ok.isConfirmed) return;
+    const r = await quitarRostro(persona.id);
+    if (!r.ok) {
+      setResultado({ ok: false, texto: mensaje(r, 'No se pudo quitar la foto.') });
+      return;
+    }
+    setTiene(false);
+    setResultado({ ok: true, texto: 'Se quitó la foto de referencia.' });
+  }
+
+  return (
+    <div className="per-fondo" onClick={() => onCerrar(true)}>
+      <div className="per-panel" onClick={(e) => e.stopPropagation()}>
+        <h3>Foto de referencia · {persona.nombre}</h3>
+
+        <p className="per-nota per-nota-alta">
+          Es contra lo que el servidor compara su rostro al marcar. Sirve
+          mejor una foto tomada con un celular, de frente y con luz normal,
+          que una de estudio: lo que mide el modelo no es cuál es mejor foto,
+          sino cuánto se parecen entre sí.
+        </p>
+
+        <div className="per-rostro">
+          <div className="per-rostro-vista">
+            {vista
+              ? <img src={vista} alt="" />
+              : <span>{tiene ? 'Ya tiene foto de referencia' : 'Sin foto'}</span>}
+          </div>
+          <div className="per-rostro-acciones">
+            {/* `capture="user"` hace que en un celular se abra la cámara
+                frontal directamente en vez del explorador de archivos. */}
+            <label className="asi-boton-sec">
+              <FaCamera /> Elegir o tomar foto
+              <input type="file" accept="image/*" capture="user"
+                onChange={elegir} hidden />
+            </label>
+            {archivo && <small>{archivo.name}</small>}
+            {tiene && !archivo && (
+              <button className="per-peligro-txt" onClick={quitar}>
+                Quitar la que tiene
+              </button>
+            )}
+          </div>
+        </div>
+
+        {resultado && (
+          <div className={`per-resultado ${resultado.ok ? 'bien' : 'mal'}`}>
+            {!resultado.ok && <FaExclamationTriangle />}
+            <span>{resultado.texto}</span>
+          </div>
+        )}
+
+        <div className="per-pie">
+          <button className="asi-boton-sec" onClick={() => onCerrar(true)}>Cerrar</button>
+          <button className="asi-boton" onClick={subir} disabled={!archivo || subiendo}>
+            {subiendo ? 'Comprobando…' : 'Guardar foto'}
+          </button>
+        </div>
       </div>
     </div>
   );
