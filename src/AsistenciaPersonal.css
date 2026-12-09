@@ -347,3 +347,26 @@
 .per-claves .per-clave { font-weight: 700; letter-spacing: 1.2px; color: #0f172a; }
 
 .per-fallos { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; }
+
+/* El buscador del importador: el padron puede traer cien personas y sin esto
+   la lista no se puede usar. */
+.per-buscador-ancho {
+  width: 100%;
+  margin-top: 16px;
+  box-sizing: border-box;
+}
+.per-buscador-ancho input { flex: 1; width: auto; }
+.per-limpiar {
+  border: 0;
+  background: none;
+  font-size: 19px;
+  line-height: 1;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.per-limpiar:hover { color: #475569; }
+
+/* La etiqueta de «superadministrador» en la columna de acciones, donde antes
+   habria botones que iban a fallar. */
+.per-acciones .per-motivo { display: inline-block; }

@@ -55,6 +55,7 @@ export default function AsistenciaPersonal() {
   const [areas, setAreas] = useState([]);
   const [horarios, setHorarios] = useState([]);
   const [roles, setRoles] = useState([]);
+  const [ocupados, setOcupados] = useState([]);
   const [buscar, setBuscar] = useState('');
   const [soloActivos, setSoloActivos] = useState(true);
   const [ficha, setFicha] = useState(null);     // null | {…} en edición
@@ -83,6 +84,7 @@ export default function AsistenciaPersonal() {
       setAreas(r.datos.areas || []);
       setHorarios(r.datos.horarios || []);
       setRoles(r.datos.roles || []);
+      setOcupados(r.datos.ocupados || []);
     })();
     return () => { vivo = false; };
   }, [tic, soloActivos]);
@@ -221,6 +223,10 @@ export default function AsistenciaPersonal() {
                         { day: '2-digit', month: 'short', year: 'numeric' })}
                 </td>
                 <td className="per-acciones">
+                  {p.editable === false && (
+                    <span className="per-motivo">superadministrador</span>
+                  )}
+                  {p.editable !== false && <>
                   <button onClick={() => { setError(null); setFicha({
                     ...VACIA, ...p,
                     area: p.area ?? '', horario: p.horario ?? '',
@@ -232,6 +238,7 @@ export default function AsistenciaPersonal() {
                   >
                     {p.activo ? <><FaUserSlash /> Desactivar</> : <><FaUserCheck /> Reactivar</>}
                   </button>
+                  </>}
                 </td>
               </tr>
             ))}
@@ -267,6 +274,7 @@ export default function AsistenciaPersonal() {
 
       {importar && (
         <Importar
+          ocupados={ocupados}
           yaEstan={gente}
           areas={areas}
           horarios={horarios}
@@ -530,7 +538,7 @@ function Horarios({ horarios, onCerrar, onError }) {
  */
 const API_USUARIOS = '/api/v1/mobile/users/list/';
 
-function Importar({ yaEstan, areas, horarios, onCerrar, onError }) {
+function Importar({ ocupados, yaEstan, areas, horarios, onCerrar, onError }) {
   const [gente, setGente] = useState(null);     // null = cargando
   const [marcados, setMarcados] = useState(() => new Set());
   const [area, setArea] = useState('');
@@ -540,12 +548,20 @@ function Importar({ yaEstan, areas, horarios, onCerrar, onError }) {
   const [avance, setAvance] = useState(0);
   const [hechas, setHechas] = useState(null);   // [{nombre, username}] al terminar
   const [fallos, setFallos] = useState([]);
+  const [busca, setBusca] = useState('');
 
-  // Quién está ya en asistencia, por nombre de usuario. Es lo único que
-  // tienen en común los dos padrones, así que es la comparación posible.
-  const existentes = useMemo(
-    () => new Set(yaEstan.map((p) => String(p.username).toLowerCase())),
-    [yaEstan]);
+  /* Qué nombres de usuario están cogidos en asistencia. Es lo único que
+   * tienen en común los dos padrones, así que es la comparación posible.
+   *
+   * Se usa `ocupados` -que trae el servidor con TODOS los nombres de la
+   * empresa- y no la lista visible. Si se cruza contra lo que se ve, alguien
+   * que no sale por un filtro parece libre: se intenta crear, asistencia
+   * responde «ese usuario ya existe», y en pantalla esa persona no aparece
+   * por ningún lado. Es justo lo que pasaba con los superadministradores. */
+  const existentes = useMemo(() => new Set([
+    ...(ocupados || []).map((u) => String(u).toLowerCase()),
+    ...yaEstan.map((p) => String(p.username).toLowerCase()),
+  ]), [ocupados, yaEstan]);
 
   useEffect(() => {
     let vivo = true;
@@ -575,6 +591,18 @@ function Importar({ yaEstan, areas, horarios, onCerrar, onError }) {
   }).sort((a, b) => (a.motivo ? 1 : 0) - (b.motivo ? 1 : 0)
                  || a.nombre.localeCompare(b.nombre)), [gente, existentes]);
 
+  // El filtro es local: el padrón viene entero y así no hay espera entre
+  // tecla y tecla. Con 96 personas, sin esto la lista no se puede usar.
+  const visibles = useMemo(() => {
+    const q = busca.trim().toLowerCase();
+    if (!q) return filas;
+    return filas.filter((f) =>
+      `${f.nombre} ${f.username} ${f.role_label || ''}`.toLowerCase().includes(q));
+  }, [filas, busca]);
+
+  // Lo que se puede traer es de TODO el padrón, no solo de lo que se ve: si
+  // no, «marcar todos» significaría una cosa distinta según lo que hubieras
+  // escrito en el buscador.
   const elegibles = filas.filter((f) => !f.motivo);
 
   function alternar(id) {
@@ -714,6 +742,20 @@ function Importar({ yaEstan, areas, horarios, onCerrar, onError }) {
 
             {gente !== null && (
               <>
+                <label className="per-buscador per-buscador-ancho">
+                  <FaSearch />
+                  <input
+                    value={busca}
+                    onChange={(e) => setBusca(e.target.value)}
+                    placeholder={`Buscar entre ${filas.length} personas…`}
+                    autoFocus
+                  />
+                  {busca && (
+                    <button type="button" className="per-limpiar"
+                      onClick={() => setBusca('')}>×</button>
+                  )}
+                </label>
+
                 <div className="per-selector">
                   <label>
                     <input
@@ -732,7 +774,7 @@ function Importar({ yaEstan, areas, horarios, onCerrar, onError }) {
                 </div>
 
                 <ul className="per-padron">
-                  {filas.map((f) => (
+                  {visibles.map((f) => (
                     <li key={f.id} className={f.motivo ? 'per-inactivo' : ''}>
                       <input
                         type="checkbox"
@@ -747,6 +789,9 @@ function Importar({ yaEstan, areas, horarios, onCerrar, onError }) {
                       {f.motivo && <span className="per-motivo">{f.motivo}</span>}
                     </li>
                   ))}
+                  {!visibles.length && (
+                    <li className="per-vacio">Nadie coincide con «{busca}».</li>
+                  )}
                 </ul>
               </>
             )}
