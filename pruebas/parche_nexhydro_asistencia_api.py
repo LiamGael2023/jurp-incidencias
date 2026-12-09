@@ -79,7 +79,7 @@ import requests
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
-from .permisos_pantalla import EsGerencia
+from .equipo_enlazado import EsGerencia
 
 TIEMPO_MAXIMO = 12  # segundos
 
@@ -173,7 +173,7 @@ def main():
     vista = os.path.join(raiz, 'src/apps/core/asistencia_remota.py')
     urls = os.path.join(raiz, 'src/apps/api/urls.py')
     ajustes = os.path.join(raiz, 'project/settings.py')
-    permisos = os.path.join(raiz, 'src/apps/core/permisos_pantalla.py')
+    permisos = os.path.join(raiz, 'src/apps/core/equipo_enlazado.py')
 
     for r in (urls, ajustes, permisos):
         if not os.path.exists(r):
@@ -181,7 +181,7 @@ def main():
             return 2
 
     if 'class EsGerencia' not in leer(permisos):
-        print('NO SE TOCA NADA. No encuentro EsGerencia en permisos_pantalla.py, '
+        print('NO SE TOCA NADA. No encuentro EsGerencia en equipo_enlazado.py, '
               'que es quien guarda esta vista.', file=sys.stderr)
         return 1
 
