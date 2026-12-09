@@ -30,7 +30,6 @@ import { FaUserCircle, FaSignOutAlt, FaBars, FaMapMarkedAlt, FaListUl, FaChartPi
 import logo from './assets/logo1.png';
 import EquiposEnlazados from './EquiposEnlazados';
 import AsistenciaArea from './AsistenciaArea';
-import { olvidarAsistencia } from './asistencia';
 import Monitoreos from './Monitoreos';
 import Hydrometrix from './Hydrometrix';
 
@@ -287,8 +286,6 @@ function App() {
     localStorage.removeItem('authOrigen');
     // Los permisos de quien se va no son los del que entre después.
     olvidarPermisos();
-    // Es otra credencial, de otro sistema: no sobrevive a quien la conectó.
-    olvidarAsistencia();
     setToken(null);
     setNombreUsuario('');
     setMenuPerfilAbierto(false);

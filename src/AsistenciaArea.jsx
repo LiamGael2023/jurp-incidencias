@@ -6,10 +6,10 @@
  * ──────────────────────────────────────────────────────────────────────
  *
  * Crear trabajadores, dibujar las zonas de marcación, definir horarios y
- * programar turnos ya existe —y está bien hecho— en el panel de asistencia.
- * Rehacerlo aquí dejaría a JURP con dos administraciones de lo mismo que
- * alguien tendría que mantener a la par, y nadie lo hace: a la segunda
- * semana una de las dos miente.
+ * programar turnos ya existe —y está bien hecho, con su mapa incluido— en
+ * el panel de asistencia. Rehacerlo aquí dejaría a JURP con dos
+ * administraciones de lo mismo que alguien tendría que mantener a la par,
+ * y nadie lo hace: a la segunda semana una de las dos miente.
  *
  * Lo que no existía en ningún sitio es esto: la vista de jefe. Toda la API
  * de asistencia es personal —mis marcaciones, mis turnos, mi legajo—, de
@@ -33,10 +33,9 @@
  */
 import { useEffect, useState } from 'react';
 import {
-  FaUserClock, FaSyncAlt, FaExternalLinkAlt, FaSignInAlt, FaExclamationTriangle,
-  FaMapMarkerAlt, FaUnlink,
+  FaUserClock, FaSyncAlt, FaExternalLinkAlt, FaExclamationTriangle, FaMapMarkerAlt,
 } from 'react-icons/fa';
-import { asistenciaDelArea, conectar, hayAsistencia, olvidarAsistencia } from './asistencia';
+import { asistenciaDelArea } from './asistencia';
 import './AsistenciaArea.css';
 
 const PANEL = 'https://asistencia.jriegopresurizado.org.pe/';
@@ -56,51 +55,7 @@ const hoyISO = () => {
   return `${d.getFullYear()}-${dd(d.getMonth() + 1)}-${dd(d.getDate())}`;
 };
 
-function Conectar({ onListo }) {
-  const [usuario, setUsuario] = useState('');
-  const [clave, setClave] = useState('');
-  const [error, setError] = useState(null);
-  const [yendo, setYendo] = useState(false);
-
-  const entrar = async (e) => {
-    e.preventDefault();
-    setYendo(true);
-    setError(null);
-    const r = await conectar(usuario.trim(), clave);
-    setYendo(false);
-    if (r.ok) onListo();
-    else setError(r.error);
-  };
-
-  return (
-    <div className="asi-conectar">
-      <form className="asi-tarjeta" onSubmit={entrar}>
-        <FaUserClock className="asi-icono-grande" />
-        <h2>Conectar con asistencia</h2>
-        <p>
-          El control de asistencia es un sistema aparte, con su propio padrón de
-          personas. Entra una vez con tu cuenta de allí y esta pantalla recordará
-          la conexión en este navegador.
-        </p>
-        {error && <div className="asi-error"><FaExclamationTriangle /> {error}</div>}
-        <label>
-          Usuario
-          <input value={usuario} onChange={(e) => setUsuario(e.target.value)} autoFocus required />
-        </label>
-        <label>
-          Clave
-          <input type="password" value={clave} onChange={(e) => setClave(e.target.value)} required />
-        </label>
-        <button className="asi-boton" disabled={yendo || !usuario || !clave}>
-          <FaSignInAlt /> {yendo ? 'Conectando…' : 'Conectar'}
-        </button>
-      </form>
-    </div>
-  );
-}
-
 export default function AsistenciaArea() {
-  const [conectado, setConectado] = useState(hayAsistencia());
   const [fecha, setFecha] = useState(hoyISO());
   const [area, setArea] = useState('');
   const [datos, setDatos] = useState(null);
@@ -115,7 +70,6 @@ export default function AsistenciaArea() {
   const [tic, setTic] = useState(0);
 
   useEffect(() => {
-    if (!conectado) return undefined;
     let vivo = true;
     (async () => {
       setCargando(true);
@@ -124,16 +78,13 @@ export default function AsistenciaArea() {
       if (!vivo) return;
       setCargando(false);
       if (r.ok) { setDatos(r.datos); return; }
-      if (r.motivo === 'sesion') { setConectado(false); setDatos(null); return; }
       setDatos(null);
       setError(r.motivo === 'red'
-        ? 'No se pudo contactar con el sistema de asistencia.'
-        : r.detalle || 'No se pudo consultar.');
+        ? 'No se pudo contactar con el servidor.'
+        : r.detalle || 'No se pudo consultar la asistencia.');
     })();
     return () => { vivo = false; };
-  }, [conectado, fecha, area, tic]);
-
-  if (!conectado) return <Conectar onListo={() => setConectado(true)} />;
+  }, [fecha, area, tic]);
 
   const resumen = datos && datos.resumen;
   const filas = (datos && datos.trabajadores) || [];
@@ -153,7 +104,7 @@ export default function AsistenciaArea() {
           <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
           {areas.length > 1 && (
             <select value={area} onChange={(e) => setArea(e.target.value)}>
-              <option value="">Todas mis áreas</option>
+              <option value="">Todas las áreas</option>
               {areas.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
             </select>
           )}
@@ -165,13 +116,6 @@ export default function AsistenciaArea() {
           <a className="asi-boton-sec" href={PANEL} target="_blank" rel="noreferrer">
             <FaExternalLinkAlt /> Administrar
           </a>
-          <button
-            className="asi-boton-sec asi-desconectar"
-            title="Olvidar la conexión con asistencia en este navegador"
-            onClick={() => { olvidarAsistencia(); setConectado(false); }}
-          >
-            <FaUnlink />
-          </button>
         </div>
       </header>
 
@@ -244,11 +188,11 @@ export default function AsistenciaArea() {
                 </tr>
               );
             })}
-            {!cargando && filas.length === 0 && (
+            {!cargando && !error && filas.length === 0 && (
               <tr>
                 <td colSpan={6} className="asi-vacio">
-                  No hay personal asignado a tu área todavía. Se crean y se asignan
-                  en el panel de asistencia.
+                  No hay personal cargado todavía. Los trabajadores, sus zonas y sus
+                  horarios se crean en el panel de asistencia.
                 </td>
               </tr>
             )}
