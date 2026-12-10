@@ -47,6 +47,12 @@ def arrancar_django():
     django.setup()
 
 
+def etiqueta(modelo):
+    """Devuelve 'app.Modelo'. Django 1.8 no trae ese atajo en _meta."""
+    meta = modelo._meta
+    return '%s.%s' % (meta.app_label, meta.object_name)
+
+
 def hijos_de(modelo):
     """Modelos que apuntan a este, en Django 1.8 y en los nuevos."""
     salida = []
@@ -95,7 +101,7 @@ def main():
     for modelo, campo, obj in encontrados:
         print('')
         print('== %s  pk=%s  (%s)  %s'
-              % (modelo._meta.label, obj.pk, campo, str(obj)[:60]))
+              % (etiqueta(modelo), obj.pk, campo, str(obj)[:60]))
 
         hubo = False
         for hijo, nombre_fk in hijos_de(modelo):
@@ -115,7 +121,7 @@ def main():
                 ultimo = qs.order_by('-' + columna).first()
             except Exception as e:
                 print('   %-40s no se pudo consultar: %s'
-                      % (hijo._meta.label, e))
+                      % (etiqueta(hijo), e))
                 continue
             if not cuantos:
                 continue
@@ -131,7 +137,7 @@ def main():
             except Exception:
                 pass
             print('   %-40s %8d reg.  ultimo %s = %s%s'
-                  % (hijo._meta.label, cuantos, columna, valor, atraso))
+                  % (etiqueta(hijo), cuantos, columna, valor, atraso))
 
             # Las ultimas cinco, para ver si llegan o si llegan vacias.
             for fila in qs.order_by('-' + columna)[:5]:
