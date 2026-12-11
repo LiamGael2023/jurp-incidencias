@@ -3139,6 +3139,42 @@ export default function GestionCosteo({
                * no tienen ruta: ahí la lista plana es lo normal, no un aviso
                * de que algo se cargó mal. */
               const esProgramado = progDetalle.some(p => !p.es_titulo);
+
+              /* EL ARBOL del presupuesto, como en el Excel.
+               *
+               * Se arma con la ruta completa de cada partida. Agrupar por el
+               * campo 'estructura' mezclaba niveles: para las ramas cortas
+               * —TRABAJOS PRELIMINARES, OBRAS PROVISIONALES, FLETE— ese campo
+               * es el titulo de nivel 2, asi que las tres acababan colgando de
+               * "ESTRUCTURAS DE TRATAMIENTO" como si fueran hermanas de CAJA
+               * DE DERIVACION. No lo son. */
+              const raiz = { hijos: [], partidas: [] };
+              lista.forEach(p => {
+                let n = raiz;
+                rutaDe(p).forEach(([c, d]) => {
+                  let h = n.hijos.find(x => x.codigo === c);
+                  if (!h) { h = { codigo: c, desc: d, hijos: [], partidas: [] }; n.hijos.push(h); }
+                  n = h;
+                });
+                n.partidas.push(p);
+              });
+              /* Los subtotales de un titulo SOLO pueden ir en soles: debajo
+               * cuelgan m3, kg, und y glb, y sumar eso daria un numero que no
+               * significa nada. Es lo mismo que hace el Excel, que en los
+               * titulos deja vacias las columnas de unidad y metrado. */
+              const totalizar = (n) => {
+                let pres = 0, ejec = 0;
+                n.partidas.forEach(p => {
+                  pres += num(p.metrado) * num(p.precio);
+                  ejec += num(p.ejecutado) * num(p.precio);
+                });
+                n.hijos.forEach(h => { const s = totalizar(h); pres += s.pres; ejec += s.ejec; });
+                n.pres = pres; n.ejec = ejec;
+                return { pres, ejec };
+              };
+              totalizar(raiz);
+              const sinRuta = lista.length > 0 && raiz.hijos.length === 0;
+
               const Filtro = ({ k, txt, n }) => (
                 <button type="button" onClick={() => setFiltroAvance(k)}
                   style={{ padding:'5px 11px', borderRadius:'6px', fontSize:'12px', fontWeight:600, cursor:'pointer',
