@@ -36,6 +36,7 @@ import refAncho from './assets/ref_ancho.png';
 import MantenedorEquipos from './MantenedorEquipos';
 import VisorImagen from './VisorImagen';
 import { API_OPS } from './api';
+import { baseDelAvance, resumenAvance } from './avancePresupuesto.js';
 import { rutaDe, cuelgaDe, bajarSolo } from './arbolPartidas';
 import EscaleraPartida from './SelectorPartida';
 import FormaPartida from './FormaPartida';
@@ -3121,50 +3122,23 @@ export default function GestionCosteo({
             style={{ background:'#fff', borderRadius:'12px', width:'100%', maxWidth:'1100px', maxHeight:'92vh', display:'flex', flexDirection:'column', overflow:'hidden' }}>
             {(() => {
               const num = (x) => parseFloat(x) || 0;
-              const conAvance = partidas.filter(p => num(p.ejecutado) > 0);
-              const pasadas = partidas.filter(p => num(p.metrado) > 0 && num(p.ejecutado) > num(p.metrado));
-              const descuadres = partidas.filter(p => p.otras_unidades && Object.keys(p.otras_unidades).length);
+              /* Contra lo programado, no contra el catálogo entero: el porqué
+               * está en src/avancePresupuesto.js, con sus pruebas. */
+              const base = baseDelAvance({ progDetalle, partidas, partidasDelParte });
+              const conAvance = base.filter(p => num(p.ejecutado) > 0);
+              const pasadas = base.filter(p => num(p.metrado) > 0 && num(p.ejecutado) > num(p.metrado));
+              const descuadres = base.filter(p => p.otras_unidades && Object.keys(p.otras_unidades).length);
               const lista = filtroAvance === 'avance' ? conAvance
                 : filtroAvance === 'pasadas' ? pasadas
                 : filtroAvance === 'descuadre' ? descuadres
-                : partidas;
-              const presupuestado = partidas.reduce((s, p) => s + num(p.metrado) * num(p.precio), 0);
-              const ejecutado = partidas.reduce((s, p) => s + num(p.ejecutado) * num(p.precio), 0);
-              // El ARBOL del presupuesto, como en el Excel.
-              //
-              // Antes se agrupaba por el campo 'estructura', y eso mezclaba
-              // niveles: para las ramas cortas (TRABAJOS PRELIMINARES, OBRAS
-              // PROVISIONALES, FLETE) ese campo es el titulo de nivel 2, asi
-              // que las tres acababan colgando de "ESTRUCTURAS DE TRATAMIENTO"
-              // como si fueran hermanas de CAJA DE DERIVACION. No lo son.
-              //
-              // Con la ruta completa el arbol se arma tal cual esta escrito.
-              const raiz = { hijos: [], partidas: [] };
-              lista.forEach(p => {
-                let n = raiz;
-                rutaDe(p).forEach(([c, d]) => {
-                  let h = n.hijos.find(x => x.codigo === c);
-                  if (!h) { h = { codigo: c, desc: d, hijos: [], partidas: [] }; n.hijos.push(h); }
-                  n = h;
-                });
-                n.partidas.push(p);
-              });
-              // Los subtotales de un titulo SOLO pueden ir en soles: debajo
-              // cuelgan m3, kg, und y glb, y sumar eso daria un numero que no
-              // significa nada. Es lo mismo que hace el Excel, que en los
-              // titulos deja vacias las columnas de unidad y metrado.
-              const totalizar = (n) => {
-                let pres = 0, ejec = 0;
-                n.partidas.forEach(p => {
-                  pres += num(p.metrado) * num(p.precio);
-                  ejec += num(p.ejecutado) * num(p.precio);
-                });
-                n.hijos.forEach(h => { const s = totalizar(h); pres += s.pres; ejec += s.ejec; });
-                n.pres = pres; n.ejec = ejec;
-                return { pres, ejec };
-              };
-              totalizar(raiz);
-              const sinRuta = lista.length > 0 && raiz.hijos.length === 0;
+                : base;
+              const { presupuestado, ejecutado, sinPrecios, avanceMedio } = resumenAvance(base);
+              /* ¿Esto es lo que el sujeto programó, o el catálogo entero?
+               * Decide dos cosas: qué dice la cabecera y si la falta de árbol
+               * es un problema. Una incidencia escribe sus partidas a mano y
+               * no tienen ruta: ahí la lista plana es lo normal, no un aviso
+               * de que algo se cargó mal. */
+              const esProgramado = progDetalle.some(p => !p.es_titulo);
               const Filtro = ({ k, txt, n }) => (
                 <button type="button" onClick={() => setFiltroAvance(k)}
                   style={{ padding:'5px 11px', borderRadius:'6px', fontSize:'12px', fontWeight:600, cursor:'pointer',
@@ -3181,21 +3155,33 @@ export default function GestionCosteo({
                       <div>
                         <h5 style={{ margin:0, fontSize:'16px' }}>Avance del presupuesto</h5>
                         <div style={{ fontSize:'11.5px', opacity:0.85, marginTop:'3px' }}>
-                          {partidas[0]?.proyecto || partidas[0]?.obra || ''}
+                          {esProgramado
+                            ? `Lo programado en ${estaCosa} · ${base.length} partida${base.length !== 1 ? 's' : ''}`
+                            : (base[0]?.proyecto || base[0]?.obra || 'Presupuesto completo')}
                         </div>
                       </div>
                       <button onClick={() => setModalAvance(false)}
                         style={{ background:'none', border:'none', color:'#fff', cursor:'pointer', fontSize:'18px', display:'flex' }}><FaTimes /></button>
                     </div>
                     <div style={{ display:'flex', gap:'22px', marginTop:'12px', flexWrap:'wrap', fontSize:'12.5px' }}>
-                      <span>Presupuestado: <b>S/ {fmtNum(presupuestado)}</b></span>
-                      <span>Ejecutado: <b>S/ {fmtNum(ejecutado)}</b></span>
-                      <span>Avance: <b>{presupuestado ? (ejecutado / presupuestado * 100).toFixed(2) : '0.00'}%</b></span>
+                      {sinPrecios ? (
+                        <>
+                          <span>Partidas: <b>{base.length}</b></span>
+                          <span>Con avance: <b>{conAvance.length}</b></span>
+                          <span>Avance medio por partida: <b>{avanceMedio.toFixed(2)}%</b></span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Presupuestado: <b>S/ {fmtNum(presupuestado)}</b></span>
+                          <span>Ejecutado: <b>S/ {fmtNum(ejecutado)}</b></span>
+                          <span>Avance: <b>{(ejecutado / presupuestado * 100).toFixed(2)}%</b></span>
+                        </>
+                      )}
                     </div>
                   </div>
 
                   <div style={{ padding:'12px 20px', borderBottom:'1px solid #e2e8f0', display:'flex', gap:'8px', flexWrap:'wrap' }}>
-                    <Filtro k="todas" txt="Todas" n={partidas.length} />
+                    <Filtro k="todas" txt="Todas" n={base.length} />
                     <Filtro k="avance" txt="Con avance" n={conAvance.length} />
                     <Filtro k="pasadas" txt="Pasadas del 100%" n={pasadas.length} />
                     <Filtro k="descuadre" txt="Con metrado en otra unidad" n={descuadres.length} />
@@ -3218,10 +3204,14 @@ export default function GestionCosteo({
                           </tr>
                         </thead>
                         <tbody>
-                          {sinRuta && (
+                          {sinRuta && !esProgramado && (
                             /* El presupuesto se cargó sin la ruta: no hay árbol
                                que dibujar. Se listan planas antes que no
-                               mostrar nada. */
+                               mostrar nada.
+
+                               Solo cuando venimos del catálogo. Las partidas
+                               que una incidencia escribe a mano no tienen ruta
+                               nunca, y ahí esto sería un susto por nada. */
                             <tr><td colSpan="5" style={{ padding:'8px 0', fontSize:'11px', color:'#b45309' }}>
                               El presupuesto está cargado sin la ruta, así que no se puede
                               mostrar el árbol. Recarga el catálogo en el servidor.
@@ -3323,7 +3313,9 @@ export default function GestionCosteo({
 
                   <div style={{ padding:'12px 20px', borderTop:'1px solid #e2e8f0', background:'#f8fafc', display:'flex', justifyContent:'space-between', alignItems:'center', gap:'12px', flexWrap:'wrap' }}>
                     <span style={{ fontSize:'11.5px', color:'#64748b' }}>
-                      El ejecutado se valoriza al precio del presupuesto, no al costo de la máquina.
+                      {sinPrecios
+                  ? 'Estas partidas no tienen precio unitario, así que no hay importe que valorizar: lo que se mide es el metrado ejecutado sobre el programado.'
+                  : 'El ejecutado se valoriza al precio del presupuesto, no al costo de la máquina.'}
                     </span>
                     <button onClick={() => setModalAvance(false)} className="tbl-btn tbl-btn-link">Cerrar</button>
                   </div>
