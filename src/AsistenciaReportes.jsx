@@ -73,6 +73,14 @@ function diasEntre(desde, hasta) {
   return dias;
 }
 
+/* El nombre de un trabajador, igual que lo arma la pestaña Personal:
+   nombres y apellidos, y si no hay ninguno, su usuario. Nunca vacío,
+   porque un desplegable con opciones en blanco no se puede usar. */
+const nombreDe = (p) => (
+  `${p.first_name || ''} ${p.last_name || ''}`.trim()
+  || p.nombre_completo || p.nombre || p.username || `#${p.id}`
+);
+
 const bonito = (iso) => {
   if (!iso) return '';
   const [a, m, d] = iso.split('-');
@@ -129,11 +137,18 @@ export default function AsistenciaReportes() {
     (async () => {
       const r = await listarPersonas({ soloActivos: true });
       if (!r.ok) return;
-      // Sin comprobar que es una lista, un cuerpo inesperado hace
-      // `personas.map(...)` y deja la pantalla ENTERA en blanco. El
-      // select de trabajadores no vale tanto como la pantalla.
-      const lista = (r.datos && (r.datos.personas || r.datos)) || [];
+      // `trabajadores` y `areas`, que es como se llaman de verdad: lo
+      // mismo que lee la pestaña Personal. La primera versión inventó
+      // `personas` y el desplegable salía vacío sin decir nada.
+      //
+      // Sin comprobar que es una lista, un cuerpo inesperado haría
+      // `.map(...)` sobre un objeto y dejaría la pantalla en blanco.
+      const lista = (r.datos && r.datos.trabajadores) || [];
       setPersonas(Array.isArray(lista) ? lista : []);
+      const sitios = (r.datos && r.datos.areas) || [];
+      // Las áreas, de aquí: así el desplegable ya está lleno antes de
+      // generar nada, no solo después de traer los días.
+      if (Array.isArray(sitios) && sitios.length) setAreas(sitios);
     })();
   }, []);
 
@@ -220,10 +235,9 @@ export default function AsistenciaReportes() {
   const nombreArea = area
     ? (areas.find((a) => String(a.id) === String(area)) || {}).nombre || `área ${area}`
     : 'todas las áreas';
+  const elegido = personas.find((p) => String(p.id) === String(persona));
   const nombrePersona = persona
-    ? (personas.find((p) => String(p.id) === String(persona)) || {}).nombre_completo
-      || (personas.find((p) => String(p.id) === String(persona)) || {}).nombre
-      || `trabajador ${persona}`
+    ? (elegido ? nombreDe(elegido) : `trabajador ${persona}`)
     : 'todo el personal';
   const pie = `${bonito(desde)} al ${bonito(hasta)} · ${nombreArea} · ${nombrePersona}`
     + `${conDescansos ? ' · con descansos' : ''}`;
@@ -464,9 +478,7 @@ export default function AsistenciaReportes() {
           <select value={persona} onChange={(e) => setPersona(e.target.value)}>
             <option value="">Todos</option>
             {personas.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nombre_completo || p.nombre}
-              </option>
+              <option key={p.id} value={p.id}>{nombreDe(p)}</option>
             ))}
           </select>
         </label>
