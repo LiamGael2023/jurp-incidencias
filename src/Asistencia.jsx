@@ -10,20 +10,25 @@
  * pantallas, que es lo que la gente de JURP necesita sin salir de NEXHYDRO.
  */
 import { useState } from 'react';
-import { FaMapMarkedAlt, FaUserClock, FaUsersCog } from 'react-icons/fa';
+import {
+  FaFileAlt, FaMapMarkedAlt, FaUserClock, FaUsersCog,
+} from 'react-icons/fa';
 import AsistenciaArea from './AsistenciaArea';
 import AsistenciaPersonal from './AsistenciaPersonal';
+import AsistenciaReportes from './AsistenciaReportes';
 import AsistenciaZonas from './AsistenciaZonas';
 import './Asistencia.css';
 
 const PESTANAS = [
   { clave: 'hoy', titulo: 'Asistencia del día', icono: <FaUserClock /> },
+  { clave: 'reportes', titulo: 'Reportes', icono: <FaFileAlt /> },
   { clave: 'zonas', titulo: 'Zonas de marcación', icono: <FaMapMarkedAlt /> },
   { clave: 'personal', titulo: 'Personal', icono: <FaUsersCog /> },
 ];
 
 const VISTAS = {
   hoy: AsistenciaArea,
+  reportes: AsistenciaReportes,
   zonas: AsistenciaZonas,
   personal: AsistenciaPersonal,
 };

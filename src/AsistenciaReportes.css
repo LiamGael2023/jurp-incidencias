@@ -1,0 +1,86 @@
+/* Lo propio de la pantalla de reportes. El resto —tarjetas de resumen,
+   tabla, botones— sale de AsistenciaArea.css: son las mismas piezas y
+   duplicarlas sería tener dos sitios donde cambiar un color. */
+
+.rep-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: .75rem;
+  padding: .9rem 1rem;
+  margin-bottom: 1rem;
+  background: #fff;
+  border: 1px solid #e3e9f0;
+  border-radius: 10px;
+}
+
+.rep-filtros label {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  font-size: .76rem;
+  font-weight: 600;
+  color: #5a6a7d;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+
+.rep-filtros input[type="date"],
+.rep-filtros select {
+  padding: .42rem .55rem;
+  font-size: .9rem;
+  color: #1f2d3d;
+  background: #fff;
+  border: 1px solid #cfd8e3;
+  border-radius: 7px;
+  min-width: 150px;
+}
+
+.rep-filtros select { min-width: 190px; }
+
+.rep-filtros .rep-check {
+  flex-direction: row;
+  align-items: center;
+  gap: .4rem;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: .85rem;
+  font-weight: 500;
+  color: #46505f;
+  padding-bottom: .45rem;
+}
+
+.rep-filtros .rep-check input { min-width: 0; }
+
+.rep-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
+  margin: 0 0 .9rem;
+}
+
+.rep-reparos {
+  font-size: .82rem;
+  color: #8a5a00;
+  background: #fff6e2;
+  border: 1px solid #f0dcb0;
+  border-radius: 7px;
+  padding: .35rem .6rem;
+}
+
+/* Lo que no cuadra, del mismo rojo en la pantalla y en el papel. */
+.rep-malo { color: #b0232a; font-weight: 600; }
+
+.girando { animation: rep-giro 1s linear infinite; }
+
+@keyframes rep-giro {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 760px) {
+  .rep-filtros { flex-direction: column; align-items: stretch; }
+  .rep-filtros label { width: 100%; }
+  .rep-filtros input[type="date"],
+  .rep-filtros select { width: 100%; }
+}
