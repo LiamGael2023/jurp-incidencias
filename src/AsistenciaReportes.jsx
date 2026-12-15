@@ -190,7 +190,17 @@ export default function AsistenciaReportes() {
   // Lo que se ve y lo que se exporta son lo mismo, siempre.
   const vista = (filas || [])
     .filter((f) => !persona || String(f.id) === String(persona))
-    .filter((f) => conDescansos || (f.estado !== 'descanso' && f.estado !== 'sin_turno'))
+    /* Una marcación SIEMPRE sale, aunque ese día figure como descanso o
+       como «no le toca».
+       Esconderla es perder un hecho: alguien que cubre un turno, hace
+       horas extra o marca un día que la programación no contemplaba
+       desaparecería del reporte sin que nadie se entere de que falta
+       algo. Y pasa de verdad: un trabajador dado de alta hoy marca hoy,
+       y la programación del día se generó antes de que existiera.
+       La casilla oculta días sin marca ni obligación, nada más. */
+    .filter((f) => conDescansos
+      || f.entrada || f.salida
+      || (f.estado !== 'descanso' && f.estado !== 'sin_turno'))
     .sort((a, b) => (a.fecha === b.fecha
       ? String(a.nombre).localeCompare(String(b.nombre))
       : a.fecha.localeCompare(b.fecha)));
@@ -226,7 +236,16 @@ export default function AsistenciaReportes() {
 
   const aFila = (f) => {
     const h = horasDe(f.entrada, f.salida);
-    const reparos = [reparosDe(f.entrada), reparosDe(f.salida)].filter(Boolean).join(' / ');
+    // Marcar un día que la programación no contemplaba no es un error,
+    // pero tiene que verse: puede ser un relevo, horas extra, o un
+    // turno que nadie programó y alguien tendrá que decidir si se paga.
+    const sinProgramar = (f.entrada || f.salida)
+      && (f.estado === 'sin_turno' || f.estado === 'descanso');
+    const reparos = [
+      sinProgramar ? 'marcó sin turno programado' : '',
+      reparosDe(f.entrada),
+      reparosDe(f.salida),
+    ].filter(Boolean).join(' / ');
     return [
       bonito(f.fecha),
       f.nombre || '',
